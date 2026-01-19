@@ -1,0 +1,68 @@
+// IMPORTANT: Load .env FIRST before any other imports that might need env vars
+import dotenv from 'dotenv';
+dotenv.config({ override: true });
+
+import express, { Request, Response, NextFunction } from 'express';
+import cors from 'cors';
+import contextRoutes from './routes/context.js';
+import briefRoutes from './routes/brief.js';
+import roundtableRoutes from './routes/roundtable.js';
+import artifactsRoutes from './routes/artifacts.js';
+import costsRoutes from './routes/costs.js';
+import intentRoutes from './routes/intent.js';
+import configRoutes from './routes/config.js';
+import futurePainRoutes from './routes/futurePain.js';
+
+const app = express();
+const PORT = process.env.PORT || 3001;
+
+// Increase default timeout for long-running requests (synthesize can take 60+ seconds)
+app.use((req: Request, res: Response, next: NextFunction) => {
+  // Set timeout to 5 minutes
+  req.setTimeout(300000);
+  res.setTimeout(300000);
+  next();
+});
+
+app.use(cors());
+app.use(express.json({ limit: '10mb' }));
+
+// Routes
+app.use('/api/context', contextRoutes);
+app.use('/api/brief', briefRoutes);
+app.use('/api/roundtable', roundtableRoutes);
+app.use('/api/artifacts', artifactsRoutes);
+app.use('/api/costs', costsRoutes);
+app.use('/api/intent', intentRoutes);
+app.use('/api/config', configRoutes);
+app.use('/api/future-pain', futurePainRoutes);
+
+// Health check
+app.get('/api/health', (req, res) => {
+  res.json({ status: 'ok', timestamp: new Date().toISOString() });
+});
+
+// Global error handler - catches unhandled errors in routes
+app.use((err: Error, req: Request, res: Response, _next: NextFunction) => {
+  console.error('Unhandled error:', err.message, err.stack);
+  if (!res.headersSent) {
+    res.status(500).json({ error: `Internal server error: ${err.message}` });
+  }
+});
+
+// Handle uncaught exceptions and rejections
+process.on('uncaughtException', (err) => {
+  console.error('Uncaught exception:', err.message, err.stack);
+});
+
+process.on('unhandledRejection', (reason, promise) => {
+  console.error('Unhandled rejection at:', promise, 'reason:', reason);
+});
+
+const server = app.listen(PORT, () => {
+  console.log(`Backend running on http://localhost:${PORT}`);
+});
+
+// Set server timeouts
+server.timeout = 300000; // 5 minutes
+server.keepAliveTimeout = 300000;

@@ -1,0 +1,287 @@
+export interface DocMeta {
+  name: string;
+  path: string;
+  content: string;
+  lastModified: string;
+  exists: boolean;
+}
+
+export interface ContextResponse {
+  projectRoot: string;
+  docs: DocMeta[];
+  missing: string[];
+  loadedAt: string;
+}
+
+export interface Snapshot {
+  snapshotId: string;
+  projectRoot: string;
+  lockedAt: string;
+  briefText: string;
+  docs: DocMeta[];
+  missing: string[];
+}
+
+export interface RoundtableReview {
+  role: 'architect' | 'implementer' | 'skeptic';
+  model: string;
+  content: string;
+  generatedAt: string;
+}
+
+export interface RoundtableResult {
+  snapshotId: string;
+  architect: RoundtableReview;
+  implementer: RoundtableReview;
+  skeptic: RoundtableReview;
+}
+
+export interface SynthesisResult {
+  snapshotId: string;
+  planText: string;
+  docUpdatesText: string;
+  generatedAt: string;
+}
+
+export interface SavedArtifacts {
+  briefFile: string;
+  roundtableFile: string;
+  planFile: string;
+  docUpdatesFile: string;
+  savedAt: string;
+}
+
+// Workflow stages for the progressive single-column UI
+export type WorkflowStage =
+  | 'align'        // ALIGN MODE: Discussion + clarifying questions
+  | 'draft'        // Writing brief (after alignment)
+  | 'locked'       // Brief locked, ready to run
+  | 'fast-check'   // Running fast check (single model)
+  | 'review'       // Moderator questions shown
+  | 'full-loop'    // Running full roundtable (escalated)
+  | 'decision'     // All reviews done, waiting for decision
+  | 'plan'         // Plan generated
+  | 'done';        // Saved to artifacts
+
+// Mode indicator for the UI
+export type WorkflowMode = 'align' | 'plan';
+
+// Clarifying question for ALIGN MODE (options-first, wizard style)
+export interface AlignClarifyingQuestion {
+  id: string;
+  question: string;
+  options: { label: string; value: string }[];
+  recommended?: string; // value of recommended option
+  answer?: string;
+}
+
+// Alignment data collected during ALIGN MODE
+export interface AlignmentData {
+  discussion: string;           // User's initial description/discussion
+  clarifyingQuestions: AlignClarifyingQuestion[];
+  decisions: Record<string, string>; // questionId -> answer value
+  generatedAt: string;
+}
+
+// Keep old type for backwards compat
+export type WorkflowStep =
+  | 'select-project'
+  | 'draft-brief'
+  | 'brief-locked'
+  | 'roundtable-running'
+  | 'roundtable-complete'
+  | 'synthesizing'
+  | 'plan-ready'
+  | 'saved';
+
+// Moderator question extracted from reviews
+export interface ModeratorQuestion {
+  id: string;
+  question: string;
+  source: 'architect' | 'implementer' | 'skeptic';
+  answered: boolean;
+  answer?: string;
+}
+
+// Brief Builder option (A/B/C)
+export interface BriefOption {
+  id: 'A' | 'B' | 'C';
+  label: 'MVP' | 'Balanced' | 'Hardened';
+  goal: string;
+  mustHave: string[];
+  mustNot: string[];
+  doneLooksLike: string;
+  unblocks?: string;
+}
+
+// Structured question option for Fast Check
+export interface FastCheckQuestionOption {
+  label: string;
+  value: string;
+}
+
+// Structured question for Fast Check (with options)
+export interface FastCheckQuestion {
+  id: string;
+  question: string;
+  options: FastCheckQuestionOption[];
+  recommended: string; // value of the recommended option
+  required: boolean;
+  answer?: string;
+}
+
+// Fast check result (single model quick assessment)
+export interface FastCheckResult {
+  summary: string;
+  concerns: string[];
+  questions: FastCheckQuestion[];
+  legacyQuestions?: ModeratorQuestion[]; // backwards compat
+  recommendation: 'proceed' | 'escalate' | 'clarify';
+  generatedAt: string;
+}
+
+// Refinement entry for plan iteration
+export interface RefinementEntry {
+  text: string;
+  timestamp: string;
+  mode?: RefineMode; // which refine mode was used
+}
+
+// Refine modes for structured refinement
+export type RefineMode =
+  | 'smaller'   // Make it smaller / faster
+  | 'safer'     // Make it safer / more reliable
+  | 'clearer'   // Make it clearer
+  | 'defer'     // Defer the hard parts
+  | 'custom';   // Something else (free text)
+
+// Diff showing what changed after refinement
+export interface RefineDiff {
+  mode: RefineMode;
+  removed: string[];
+  changed: string[];
+  kept: string[];
+}
+
+// Follow-up response from targeted question
+export interface FollowUpResponse {
+  role: 'architect' | 'implementer' | 'skeptic';
+  question: string;
+  response: string;
+  generatedAt: string;
+}
+
+// Cost tracking types
+export type Provider = 'openai' | 'anthropic' | 'gemini';
+
+export interface CostEntry {
+  id: string;
+  timestamp: string;
+  provider: Provider;
+  model: string;
+  endpoint: string;
+  inputTokens: number;
+  outputTokens: number;
+  inputCost: number;
+  outputCost: number;
+  totalCost: number;
+}
+
+export interface SessionCosts {
+  entries: CostEntry[];
+  totalInputTokens: number;
+  totalOutputTokens: number;
+  totalCost: number;
+  byProvider: Record<Provider, { tokens: number; cost: number }>;
+  byModel: Record<string, { tokens: number; cost: number }>;
+  sessionStart: string;
+}
+
+// Intent Confirmation types for the two-point confirmation gate
+
+// Intent schema extracted from paraphrase call
+export interface IntentSchema {
+  goal?: string;
+  targetUser?: string;
+  keyOutputs?: string[];
+  constraints?: string[];
+}
+
+// Paraphrase response from single composite model call
+export interface IntentParaphraseResult {
+  paraphraseOneLine: string | null;
+  intentSchema: IntentSchema | null;
+  error?: 'PARAPHRASE_INVALID' | 'EMPTY_TEXT' | 'TEXT_TOO_LONG';
+}
+
+// Confirm response
+export interface IntentConfirmResponse {
+  projectRoot: string;
+  snapshotId?: string;
+  confirmedIntent: boolean;
+  confirmedIntentTextPresent: boolean;
+}
+
+// Status check response (optional endpoint)
+export interface IntentStatusResponse {
+  projectRoot: string;
+  snapshotId?: string;
+  isConfirmed: boolean;
+  confirmedTextHash?: string;
+}
+
+// Runtime config from /api/config
+export interface RuntimeConfig {
+  tokenHardCap: number;
+  outputTokenReserve: number;
+}
+
+// Future Pain Scan types
+
+export type FuturePainModelPreset = 'cheap' | 'upgrade';
+
+export interface FuturePainRequest {
+  snapshotId: string;
+  planMarkdown: string;
+  modelPreset?: FuturePainModelPreset;
+  shipMode?: boolean;
+}
+
+export interface FuturePainArtifact {
+  filename: string;
+  path: string;
+}
+
+export interface FuturePainOutput {
+  markdown: string;
+  wordCount: number;
+  didTruncateOutput: boolean;
+  formatWarning: boolean;
+}
+
+export interface FuturePainModels {
+  riskAnalyst: string;
+  pragmatist: string;
+  synthesizer: string;
+}
+
+export interface FuturePainUsage {
+  inputTokens: number;
+  outputTokens: number;
+  estimatedCost: number;
+}
+
+export interface FuturePainFlags {
+  didTruncateContext: boolean;
+  partialResults: boolean;
+  failedCritiques: string[];
+}
+
+export interface FuturePainResponse {
+  success: boolean;
+  artifact: FuturePainArtifact;
+  output: FuturePainOutput;
+  models: FuturePainModels;
+  usage: FuturePainUsage;
+  flags: FuturePainFlags;
+}
