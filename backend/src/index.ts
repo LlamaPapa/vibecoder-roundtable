@@ -16,6 +16,7 @@ import codebaseRoutes from './routes/codebase.js';
 import monitorRoutes from './routes/monitor.js';
 import watcherRoutes from './routes/watcher.js';
 import checkpointRoutes from './routes/checkpoint.js';
+import gitRoutes from './routes/git.js';
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -44,6 +45,7 @@ app.use('/api/codebase', codebaseRoutes);
 app.use('/api/monitor', monitorRoutes);
 app.use('/api/watcher', watcherRoutes);
 app.use('/api/checkpoint', checkpointRoutes);
+app.use('/api/git', gitRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {

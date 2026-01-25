@@ -3197,3 +3197,127 @@ button:disabled {
 .restart-btn:hover {
   background: #30363d;
 }
+
+/* Git Integration Styles */
+.git-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  padding: 0.75rem;
+  background: #21262d;
+  border: 1px solid #30363d;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.git-toggle input {
+  accent-color: #238636;
+}
+
+.git-toggle-label {
+  font-size: 0.85rem;
+  color: #c9d1d9;
+}
+
+.git-toggle .git-hint {
+  display: block;
+  font-size: 0.7rem;
+  color: #6e7681;
+  margin-top: 0.2rem;
+}
+
+.git-info-bar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.5rem 1rem;
+  background: rgba(35, 134, 54, 0.1);
+  border-bottom: 1px solid rgba(35, 134, 54, 0.3);
+  font-size: 0.8rem;
+}
+
+.git-branch {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: #3fb950;
+  font-family: monospace;
+}
+
+.git-icon {
+  font-size: 0.9rem;
+}
+
+.git-commits {
+  color: #8b949e;
+  font-size: 0.75rem;
+}
+
+.git-complete-section {
+  margin: 1rem 0;
+  padding: 1rem;
+  background: #21262d;
+  border: 1px solid #30363d;
+  border-radius: 6px;
+}
+
+.git-summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+  font-size: 0.85rem;
+  color: #3fb950;
+  font-family: monospace;
+}
+
+.git-summary .commit-count {
+  color: #8b949e;
+  font-family: inherit;
+}
+
+.create-pr-btn {
+  width: 100%;
+  padding: 0.5rem 1rem;
+  background: linear-gradient(135deg, #238636 0%, #1a7f37 100%);
+  border: 1px solid #2ea043;
+  color: #fff;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.create-pr-btn:hover:not(:disabled) {
+  background: linear-gradient(135deg, #2ea043 0%, #238636 100%);
+}
+
+.create-pr-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.pr-created {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  background: rgba(63, 185, 80, 0.1);
+  border: 1px solid rgba(63, 185, 80, 0.3);
+  border-radius: 6px;
+}
+
+.pr-created .pr-icon {
+  color: #3fb950;
+}
+
+.pr-created a {
+  color: #58a6ff;
+  text-decoration: none;
+}
+
+.pr-created a:hover {
+  text-decoration: underline;
+}

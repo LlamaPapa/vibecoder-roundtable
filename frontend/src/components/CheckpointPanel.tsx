@@ -32,15 +32,28 @@ interface Progress {
   percentage: number;
 }
 
+interface GitSession {
+  sessionId: string;
+  originalBranch: string;
+  featureBranch: string;
+  commits: Array<{
+    hash: string;
+    phase: number;
+    message: string;
+  }>;
+  status: 'active' | 'completed' | 'aborted';
+}
+
 interface CheckpointPanelProps {
   projectRoot: string;
   planText: string | null;
+  planTitle?: string;
   onPhaseChange?: (phase: Phase | null) => void;
 }
 
 // ============ COMPONENT ============
 
-export function CheckpointPanel({ projectRoot, planText, onPhaseChange }: CheckpointPanelProps) {
+export function CheckpointPanel({ projectRoot, planText, planTitle, onPhaseChange }: CheckpointPanelProps) {
   const [initialized, setInitialized] = useState(false);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [status, setStatus] = useState<string>('idle');
@@ -53,6 +66,12 @@ export function CheckpointPanel({ projectRoot, planText, onPhaseChange }: Checkp
   const [overallScore, setOverallScore] = useState<number | null>(null);
   const [completed, setCompleted] = useState(false);
   const [expandedPhase, setExpandedPhase] = useState<number | null>(null);
+
+  // Git integration state
+  const [gitEnabled, setGitEnabled] = useState(false);
+  const [gitSession, setGitSession] = useState<GitSession | null>(null);
+  const [isGitRepo, setIsGitRepo] = useState(false);
+  const [prUrl, setPrUrl] = useState<string | null>(null);
 
   // Fetch current status
   const fetchStatus = useCallback(async () => {
@@ -81,10 +100,100 @@ export function CheckpointPanel({ projectRoot, planText, onPhaseChange }: Checkp
     }
   }, []);
 
+  // Check if git repo on mount
+  const checkGitStatus = useCallback(async () => {
+    try {
+      const res = await fetch(`/api/git/status?projectRoot=${encodeURIComponent(projectRoot)}`);
+      const data = await res.json();
+      setIsGitRepo(data.isRepo);
+    } catch {
+      setIsGitRepo(false);
+    }
+  }, [projectRoot]);
+
   // Initialize on mount
   useEffect(() => {
     fetchStatus();
-  }, [fetchStatus]);
+    checkGitStatus();
+  }, [fetchStatus, checkGitStatus]);
+
+  // Initialize git session when starting with git enabled
+  const initGitSession = async (checkpointSessionId: string) => {
+    try {
+      const res = await fetch('/api/git/init-session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          projectRoot,
+          planTitle: planTitle || 'Implementation',
+          sessionId: checkpointSessionId,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.session) {
+        setGitSession(data.session);
+      }
+    } catch {
+      // Git init failed, continue without git
+      setGitEnabled(false);
+    }
+  };
+
+  // Commit phase changes
+  const commitPhase = async (phase: Phase) => {
+    if (!gitEnabled || !gitSession) return;
+
+    try {
+      await fetch('/api/git/commit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          projectRoot,
+          phaseNumber: phase.number,
+          phaseTitle: phase.title,
+          phaseContent: phase.content,
+        }),
+      });
+      // Refresh git session to get updated commits
+      const res = await fetch('/api/git/session');
+      const data = await res.json();
+      if (data.session) {
+        setGitSession(data.session);
+      }
+    } catch {
+      // Commit failed, continue
+    }
+  };
+
+  // Create PR
+  const handleCreatePR = async () => {
+    if (!gitSession) return;
+
+    setLoading(true);
+    setError(null);
+
+    try {
+      const res = await fetch('/api/git/create-pr', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          projectRoot,
+          planTitle: planTitle || 'Implementation',
+          planSummary: planText?.slice(0, 500) || 'Plan implementation',
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+
+      if (data.url) {
+        setPrUrl(data.url);
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to create PR');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   // Initialize checkpoint session
   const handleInitialize = async () => {
@@ -125,6 +234,11 @@ export function CheckpointPanel({ projectRoot, planText, onPhaseChange }: Checkp
     setError(null);
 
     try {
+      // Init git session if enabled
+      if (gitEnabled && sessionId) {
+        await initGitSession(sessionId);
+      }
+
       const res = await fetch('/api/checkpoint/start', { method: 'POST' });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
@@ -167,10 +281,18 @@ export function CheckpointPanel({ projectRoot, planText, onPhaseChange }: Checkp
     setLoading(true);
     setError(null);
 
+    // Store current phase for commit before it changes
+    const phaseToCommit = currentPhase;
+
     try {
       const res = await fetch('/api/checkpoint/approve', { method: 'POST' });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
+
+      // Commit the approved phase if git is enabled
+      if (gitEnabled && phaseToCommit) {
+        await commitPhase(phaseToCommit);
+      }
 
       if (data.completed) {
         setCompleted(true);
@@ -334,6 +456,19 @@ export function CheckpointPanel({ projectRoot, planText, onPhaseChange }: Checkp
       {!initialized && (
         <div className="checkpoint-init">
           <p>Break your plan into phases with verification gates.</p>
+          {isGitRepo && (
+            <label className="git-toggle">
+              <input
+                type="checkbox"
+                checked={gitEnabled}
+                onChange={(e) => setGitEnabled(e.target.checked)}
+              />
+              <span className="git-toggle-label">
+                Enable Git Integration
+                <span className="git-hint">(auto-branch, commit per phase)</span>
+              </span>
+            </label>
+          )}
           <button
             onClick={handleInitialize}
             disabled={loading || !planText}
@@ -348,6 +483,21 @@ export function CheckpointPanel({ projectRoot, planText, onPhaseChange }: Checkp
       {/* Initialized - show phases and controls */}
       {initialized && (
         <>
+          {/* Git info bar */}
+          {gitEnabled && gitSession && (
+            <div className="git-info-bar">
+              <span className="git-branch">
+                <span className="git-icon">⎇</span>
+                {gitSession.featureBranch}
+              </span>
+              {gitSession.commits.length > 0 && (
+                <span className="git-commits">
+                  {gitSession.commits.length} commit{gitSession.commits.length !== 1 ? 's' : ''}
+                </span>
+              )}
+            </div>
+          )}
+
           {/* Progress bar */}
           {progress && (
             <div className="checkpoint-progress">
@@ -523,6 +673,37 @@ export function CheckpointPanel({ projectRoot, planText, onPhaseChange }: Checkp
                   Overall Score: {overallScore}%
                 </div>
               )}
+
+              {/* Git summary and PR creation */}
+              {gitEnabled && gitSession && (
+                <div className="git-complete-section">
+                  <div className="git-summary">
+                    <span className="git-icon">⎇</span>
+                    <span>{gitSession.featureBranch}</span>
+                    <span className="commit-count">
+                      {gitSession.commits.length} commit{gitSession.commits.length !== 1 ? 's' : ''}
+                    </span>
+                  </div>
+
+                  {!prUrl ? (
+                    <button
+                      onClick={handleCreatePR}
+                      disabled={loading}
+                      className="create-pr-btn"
+                    >
+                      {loading ? 'Creating PR...' : 'Create Pull Request'}
+                    </button>
+                  ) : (
+                    <div className="pr-created">
+                      <span className="pr-icon">✓</span>
+                      <a href={prUrl} target="_blank" rel="noopener noreferrer">
+                        View Pull Request
+                      </a>
+                    </div>
+                  )}
+                </div>
+              )}
+
               <button onClick={handleInitialize} className="restart-btn">
                 Start New Session
               </button>
