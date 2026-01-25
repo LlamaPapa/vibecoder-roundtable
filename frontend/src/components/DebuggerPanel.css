@@ -1,0 +1,236 @@
+.debugger-panel {
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  background: #fafafa;
+  margin-top: 1rem;
+}
+
+.debugger-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1rem;
+  cursor: pointer;
+  border-bottom: 1px solid #e0e0e0;
+  background: #f5f5f5;
+  border-radius: 8px 8px 0 0;
+}
+
+.debugger-header h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.capture-status {
+  font-size: 0.75rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  font-weight: 500;
+}
+
+.capture-status.recording {
+  background: #ffebee;
+  color: #c62828;
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+.capture-status.stopped {
+  background: #e8f5e9;
+  color: #2e7d32;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+
+.debugger-content {
+  padding: 1rem;
+}
+
+.debugger-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.start-capture-btn {
+  padding: 0.5rem 1rem;
+  background: #c62828;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.start-capture-btn:hover {
+  background: #b71c1c;
+}
+
+.stop-capture-btn {
+  padding: 0.5rem 1rem;
+  background: #424242;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.stop-capture-btn:hover {
+  background: #212121;
+}
+
+.fetch-bundle-btn,
+.export-bundle-btn,
+.copy-bundle-btn {
+  padding: 0.5rem 0.75rem;
+  background: #f5f5f5;
+  color: #333;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  font-size: 0.8125rem;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.fetch-bundle-btn:hover:not(:disabled),
+.export-bundle-btn:hover,
+.copy-bundle-btn:hover {
+  background: #e0e0e0;
+}
+
+.fetch-bundle-btn:disabled {
+  background: #e8f5e9;
+  color: #2e7d32;
+  border-color: #c8e6c9;
+  cursor: default;
+}
+
+.export-bundle-btn {
+  background: #1976d2;
+  color: white;
+  border: none;
+}
+
+.export-bundle-btn:hover {
+  background: #1565c0;
+}
+
+.trace-info {
+  background: #f5f5f5;
+  border-radius: 6px;
+  padding: 0.75rem;
+  margin-bottom: 1rem;
+  font-size: 0.8125rem;
+}
+
+.info-row {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.25rem;
+}
+
+.info-row:last-child {
+  margin-bottom: 0;
+}
+
+.info-row .label {
+  color: #666;
+  min-width: 80px;
+}
+
+.info-row .value {
+  color: #333;
+}
+
+.info-row .value.mono {
+  font-family: monospace;
+  font-size: 0.75rem;
+}
+
+.debugger-error {
+  padding: 0.75rem;
+  background: #ffebee;
+  color: #c62828;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  margin-bottom: 1rem;
+}
+
+.network-events {
+  margin-top: 0.5rem;
+}
+
+.network-events h4 {
+  margin: 0 0 0.5rem 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #333;
+}
+
+.events-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+}
+
+.events-table th,
+.events-table td {
+  padding: 0.375rem 0.5rem;
+  text-align: left;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+.events-table th {
+  background: #f5f5f5;
+  font-weight: 600;
+  color: #555;
+}
+
+.events-table tr.error {
+  background: #ffebee;
+}
+
+.events-table .status {
+  font-weight: 600;
+  width: 50px;
+}
+
+.events-table .method {
+  font-weight: 500;
+  width: 60px;
+  color: #666;
+}
+
+.events-table .path {
+  font-family: monospace;
+  font-size: 0.75rem;
+  color: #333;
+  word-break: break-all;
+}
+
+.events-table .duration {
+  width: 70px;
+  text-align: right;
+  color: #666;
+}
+
+.debugger-placeholder {
+  color: #666;
+  font-size: 0.875rem;
+}
+
+.debugger-placeholder p {
+  margin: 0;
+}

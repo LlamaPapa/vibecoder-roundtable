@@ -45,7 +45,7 @@ export function ProjectSelector({ projectRoot, onProjectChange, onLoad, disabled
   };
 
   return (
-    <div className="project-selector">
+    <div className="project-selector" data-testid="project-selector">
       <label htmlFor="project-root">Project Root:</label>
       <div className="input-row">
         <input
@@ -55,8 +55,9 @@ export function ProjectSelector({ projectRoot, onProjectChange, onLoad, disabled
           onChange={(e) => onProjectChange(e.target.value)}
           placeholder="/path/to/your/project"
           disabled={disabled}
+          data-testid="project-root-input"
         />
-        <button onClick={handleLoad} disabled={disabled || !projectRoot.trim()}>
+        <button onClick={handleLoad} disabled={disabled || !projectRoot.trim()} data-testid="load-context-btn">
           Load Context
         </button>
       </div>

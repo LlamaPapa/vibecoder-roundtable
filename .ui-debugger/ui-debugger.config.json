@@ -1,0 +1,37 @@
+{
+  "$schema": "https://ui-debugger.dev/schema/v1/config.json",
+  "name": "vibecoder-roundtable",
+  "baseUrl": "http://localhost:5180",
+  "servers": {
+    "frontend": {
+      "cwd": "./frontend",
+      "command": "npm run dev",
+      "ready": {
+        "url": "http://localhost:5180",
+        "status": 200,
+        "timeoutMs": 60000
+      },
+      "reuseExisting": true
+    },
+    "backend": {
+      "cwd": "./backend",
+      "command": "npm run dev",
+      "ready": {
+        "url": "http://localhost:3010/api/health",
+        "status": 200,
+        "timeoutMs": 60000
+      },
+      "reuseExisting": true
+    }
+  },
+  "protectedGlobs": [
+    "**/*.tsx",
+    "**/*.jsx",
+    "**/*.css",
+    "**/*.scss",
+    "frontend/**"
+  ],
+  "flowsDir": "flows",
+  "bundleOutDir": "artifacts/ui-debugger",
+  "env": {}
+}

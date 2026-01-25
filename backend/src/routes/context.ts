@@ -12,8 +12,9 @@ import {
 
 const router = Router();
 
-async function readDocMeta(projectRoot: string, docName: string): Promise<DocMeta> {
-  const docPath = path.join(projectRoot, 'context', docName);
+// Read a doc from a specific base directory
+async function readDocMeta(baseDir: string, docName: string): Promise<DocMeta> {
+  const docPath = path.join(baseDir, docName);
 
   try {
     const stats = await fs.stat(docPath);
@@ -37,6 +38,40 @@ async function readDocMeta(projectRoot: string, docName: string): Promise<DocMet
   }
 }
 
+// Determine where docs are located: {root}/context/ or {root}/ directly
+async function findDocsDirectory(projectRoot: string): Promise<string> {
+  const contextDir = path.join(projectRoot, 'context');
+  
+  // First, check if context/ folder exists
+  try {
+    await fs.access(contextDir);
+    // Check if it has at least one canonical doc
+    for (const docName of CANONICAL_DOCS) {
+      try {
+        await fs.access(path.join(contextDir, docName));
+        return contextDir; // Found docs in context/
+      } catch {
+        // Continue checking
+      }
+    }
+  } catch {
+    // context/ doesn't exist
+  }
+  
+  // Fallback: check if docs exist in project root directly
+  for (const docName of CANONICAL_DOCS) {
+    try {
+      await fs.access(path.join(projectRoot, docName));
+      return projectRoot; // Found docs in root
+    } catch {
+      // Continue checking
+    }
+  }
+  
+  // Default to context/ (will show all as missing)
+  return contextDir;
+}
+
 router.get('/', async (req: Request, res: Response) => {
   const projectRoot = req.query.projectRoot as string;
 
@@ -55,30 +90,12 @@ router.get('/', async (req: Request, res: Response) => {
     return;
   }
 
-  const contextDir = path.join(absoluteRoot, 'context');
-  try {
-    await fs.access(contextDir);
-  } catch {
-    // context/ folder doesn't exist - return all docs as missing
-    const response: ContextResponse = {
-      projectRoot: absoluteRoot,
-      docs: CANONICAL_DOCS.map((name) => ({
-        name,
-        path: path.join(contextDir, name),
-        content: '',
-        lastModified: '',
-        exists: false,
-      })),
-      missing: [...CANONICAL_DOCS],
-      loadedAt: new Date().toISOString(),
-    };
-    res.json(response);
-    return;
-  }
+  // Find where docs are located (context/ subfolder or root directly)
+  const docsDir = await findDocsDirectory(absoluteRoot);
 
-  // Read all canonical docs
+  // Read all canonical docs from the detected location
   const docs = await Promise.all(
-    CANONICAL_DOCS.map((docName) => readDocMeta(absoluteRoot, docName))
+    CANONICAL_DOCS.map((docName) => readDocMeta(docsDir, docName))
   );
 
   const missing = docs.filter((d) => !d.exists).map((d) => d.name);
