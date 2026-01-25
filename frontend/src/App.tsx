@@ -12,6 +12,7 @@ import {
   CodebaseAnalysisPanel,
   PlanValidationPanel,
 } from './components';
+import { DriftMonitorPanel } from './components/DriftMonitorPanel';
 import { BriefBuilder, briefOptionToText } from './components/BriefBuilder';
 import { FastCheckGate } from './components/FastCheckGate';
 import { RefineMenu, RefineDiffDisplay } from './components/RefineMenu';
@@ -797,6 +798,17 @@ function App() {
                 planMarkdown={planText}
                 onRunScan={api.runFuturePainScan}
                 loading={api.loading}
+              />
+            )}
+
+            {/* Drift Monitor - shown when plan exists */}
+            {planText && context && (
+              <DriftMonitorPanel
+                projectRoot={context.projectRoot}
+                planText={planText}
+                onDriftDetected={(event) => {
+                  console.log('Drift detected:', event);
+                }}
               />
             )}
           </section>
