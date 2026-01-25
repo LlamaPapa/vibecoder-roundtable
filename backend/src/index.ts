@@ -19,6 +19,8 @@ import checkpointRoutes from './routes/checkpoint.js';
 import gitRoutes from './routes/git.js';
 import feedbackRoutes from './routes/feedback.js';
 import orchestratorRoutes from './routes/orchestrator.js';
+import debugRoutes from './routes/debug.js';
+import { debugTraceMiddleware } from './middleware/debugTrace.js';
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -33,6 +35,9 @@ app.use((req: Request, res: Response, next: NextFunction) => {
 
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
+
+// Debug trace middleware - must come before routes
+app.use(debugTraceMiddleware);
 
 // Routes
 app.use('/api/context', contextRoutes);
@@ -50,6 +55,7 @@ app.use('/api/checkpoint', checkpointRoutes);
 app.use('/api/git', gitRoutes);
 app.use('/api/feedback', feedbackRoutes);
 app.use('/api/orchestrator', orchestratorRoutes);
+app.use('/api/debug', debugRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {

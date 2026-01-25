@@ -14,7 +14,7 @@ export function BriefEditor({
   disabled,
 }: BriefEditorProps) {
   return (
-    <div className="brief-editor">
+    <div className="brief-editor" data-testid="brief-editor">
       <div className="brief-header">
         <h3>{isLocked ? 'Brief (Locked)' : 'Draft Brief'}</h3>
         {!isLocked && (
@@ -22,6 +22,7 @@ export function BriefEditor({
             onClick={onLockBrief}
             disabled={disabled || !briefText.trim()}
             className="lock-btn"
+            data-testid="lock-brief-btn"
           >
             Lock Brief
           </button>
@@ -34,6 +35,7 @@ export function BriefEditor({
         placeholder="Describe what you want to build or change..."
         disabled={disabled || isLocked}
         rows={10}
+        data-testid="brief-textarea"
       />
 
       {isLocked && (

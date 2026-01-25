@@ -409,4 +409,78 @@ export interface MonitorStatus {
     info: number;
     byType: Record<DriftType, number>;
   };
+// UI Debugger types
+
+export interface DebugUIEvent {
+  type: 'ui';
+  subtype: 'click' | 'input' | 'error' | 'unhandledrejection' | 'custom';
+  timestamp: string;
+  data: Record<string, unknown>;
+}
+
+export interface DebugNetworkEvent {
+  type: 'network';
+  id: string;
+  timestamp: string;
+  method: string;
+  url: string;
+  status: number | null;
+  duration: number;
+  requestHeaders?: Record<string, string>;
+  responseHeaders?: Record<string, string>;
+  responseBody?: string; // Trimmed to cap
+  error?: string;
+}
+
+export interface DebugConsoleEvent {
+  type: 'console';
+  level: 'log' | 'warn' | 'error' | 'info' | 'debug';
+  timestamp: string;
+  args: unknown[];
+}
+
+export type DebugEvent = DebugUIEvent | DebugNetworkEvent | DebugConsoleEvent;
+
+export interface DebugBackendRequestEntry {
+  id: string;
+  timestamp: string;
+  method: string;
+  path: string;
+  status: number;
+  duration: number;
+  traceId: string;
+  sessionId: string;
+}
+
+export interface DebugBackendLogEntry {
+  id: string;
+  timestamp: string;
+  level: 'info' | 'warn' | 'error' | 'debug';
+  message: string;
+  meta?: Record<string, unknown>;
+  traceId: string;
+  sessionId: string;
+}
+
+export interface DebugBackendBundle {
+  traceId: string;
+  sessionId: string;
+  requests: DebugBackendRequestEntry[];
+  logs: DebugBackendLogEntry[];
+  capturedAt: string;
+}
+
+export interface DebugBundle {
+  version: '1.0';
+  traceId: string;
+  sessionId: string;
+  snapshotId: string | null;
+  captureStartedAt: string;
+  captureEndedAt: string | null;
+  frontend: {
+    ui: DebugUIEvent[];
+    network: DebugNetworkEvent[];
+    console: DebugConsoleEvent[];
+  };
+  backend: DebugBackendBundle | null;
 }

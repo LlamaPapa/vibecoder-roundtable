@@ -15,6 +15,7 @@ import {
   CheckpointPanel,
   FeedbackPanel,
   ExecutionDashboard,
+  DebuggerPanel,
 } from './components';
 import { DriftMonitorPanel } from './components/DriftMonitorPanel';
 import { BriefBuilder, briefOptionToText } from './components/BriefBuilder';
@@ -686,6 +687,7 @@ function App() {
                 onClick={handleRunFastCheck}
                 disabled={api.loading}
                 className="primary-action-btn"
+                data-testid="run-fast-check-btn"
               >
                 Run Fast Check
               </button>
@@ -876,6 +878,14 @@ function App() {
                   }}
                 />
               </details>
+            )}
+            {/* UI Debugger - shown when plan exists */}
+            {planText && snapshot && (
+              <DebuggerPanel
+                snapshotId={snapshot.snapshotId}
+                planText={planText}
+                onFetchBackendBundle={api.fetchDebugBundle}
+              />
             )}
           </section>
         )}
