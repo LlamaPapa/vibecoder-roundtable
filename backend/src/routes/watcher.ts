@@ -13,6 +13,7 @@ import * as chokidar from 'chokidar';
 import * as path from 'path';
 import { EventEmitter } from 'events';
 import { analyzeCodebase, CodebaseAnalysis } from '../services/codebaseAnalyzer.js';
+import { executionOrchestrator } from '../services/executionOrchestrator.js';
 
 type FSWatcher = ReturnType<typeof chokidar.watch>;
 
@@ -242,6 +243,16 @@ function emitEvent(event: WatcherEvent): void {
     if (event.drift) {
       currentSession.stats.driftCount++;
       if (event.drift.severity === 'critical') currentSession.stats.criticalDrifts++;
+    }
+
+    // Forward file events to orchestrator for integrated tracking
+    if (event.filePath && (event.type === 'file_created' || event.type === 'file_modified' || event.type === 'file_deleted')) {
+      const typeMap: Record<string, 'created' | 'modified' | 'deleted'> = {
+        'file_created': 'created',
+        'file_modified': 'modified',
+        'file_deleted': 'deleted',
+      };
+      executionOrchestrator.onFileChange(typeMap[event.type], event.filePath);
     }
   }
 

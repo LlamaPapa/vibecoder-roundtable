@@ -18,6 +18,7 @@ import watcherRoutes from './routes/watcher.js';
 import checkpointRoutes from './routes/checkpoint.js';
 import gitRoutes from './routes/git.js';
 import feedbackRoutes from './routes/feedback.js';
+import orchestratorRoutes from './routes/orchestrator.js';
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -48,6 +49,7 @@ app.use('/api/watcher', watcherRoutes);
 app.use('/api/checkpoint', checkpointRoutes);
 app.use('/api/git', gitRoutes);
 app.use('/api/feedback', feedbackRoutes);
+app.use('/api/orchestrator', orchestratorRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {
