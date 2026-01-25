@@ -13,6 +13,7 @@ import intentRoutes from './routes/intent.js';
 import configRoutes from './routes/config.js';
 import futurePainRoutes from './routes/futurePain.js';
 import codebaseRoutes from './routes/codebase.js';
+import monitorRoutes from './routes/monitor.js';
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -38,6 +39,7 @@ app.use('/api/intent', intentRoutes);
 app.use('/api/config', configRoutes);
 app.use('/api/future-pain', futurePainRoutes);
 app.use('/api/codebase', codebaseRoutes);
+app.use('/api/monitor', monitorRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {

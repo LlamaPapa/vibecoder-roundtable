@@ -353,3 +353,59 @@ export interface PlanValidationResult {
   complexityBudget?: ComplexityBudget;
   displayText?: string;
 }
+
+// Execution Monitor types
+export type DriftSeverity = 'critical' | 'warning' | 'info';
+export type DriftType =
+  | 'naming_violation'
+  | 'wrong_location'
+  | 'resource_exists'
+  | 'scope_creep'
+  | 'convention_mismatch'
+  | 'unexpected_delete'
+  | 'plan_deviation';
+
+export interface DriftEvent {
+  id: string;
+  timestamp: string;
+  type: DriftType;
+  severity: DriftSeverity;
+  filePath: string;
+  message: string;
+  expected?: string;
+  actual?: string;
+  suggestion?: string;
+  planReference?: string;
+}
+
+export interface MonitorSession {
+  sessionId: string;
+  projectRoot: string;
+  startedAt: string;
+  status: 'active' | 'paused' | 'stopped';
+  driftEvents: DriftEvent[];
+  filesCreated: string[];
+  filesModified: string[];
+  filesDeleted: string[];
+}
+
+export interface MonitorStatus {
+  active: boolean;
+  session?: {
+    sessionId: string;
+    projectRoot: string;
+    startedAt: string;
+    status: string;
+    filesCreated: number;
+    filesModified: number;
+    filesDeleted: number;
+    driftCount: number;
+  };
+  summary?: {
+    total: number;
+    critical: number;
+    warnings: number;
+    info: number;
+    byType: Record<DriftType, number>;
+  };
+}
