@@ -5,7 +5,9 @@ import { trackApiCall } from '../services/costTracker.js';
 import { getRoleModel, getModelDisplayName } from '../config/models.js';
 import { requireConfirmedIntent } from '../middleware/requireConfirmedIntent.js';
 import { enforceTokenHardCap } from '../middleware/enforceTokenHardCap.js';
-import { Snapshot, RoundtableResult, RoundtableReview, SynthesisResult, FastCheckResult, RefinementEntry, FollowUpResponse, ModeratorQuestion, BriefOption, FastCheckQuestion, RefineMode, RefineDiff, AlignClarifyingQuestion, AlignResult, AlignmentData } from '../types/index.js';
+import { Snapshot, RoundtableResult, RoundtableReview, SynthesisResult, FastCheckResult, RefinementEntry, FollowUpResponse, ModeratorQuestion, BriefOption, FastCheckQuestion, RefineMode, RefineDiff, AlignClarifyingQuestion, AlignResult, AlignmentData, ComplexityBudget, COMPLEXITY_BUDGETS, PlanValidationResult } from '../types/index.js';
+import { analyzeCodebase, formatAnalysisForPrompt, CodebaseAnalysis } from '../services/codebaseAnalyzer.js';
+import { validatePlan, quickValidatePlan, formatValidationForDisplay } from '../services/planValidator.js';
 
 const router = Router();
 
@@ -1031,6 +1033,51 @@ Provide a focused response to this specific question.`;
     const message = error instanceof Error ? error.message : 'Unknown error';
     res.status(500).json({ error: `Follow-up failed: ${message}` });
   }
+});
+
+// Plan Validator endpoint - validates plan against codebase analysis
+router.post('/validate-plan', async (req: Request, res: Response) => {
+  const { planText, projectRoot, complexityBudget, useQuickValidation } = req.body as {
+    planText: string;
+    projectRoot: string;
+    complexityBudget?: ComplexityBudget;
+    useQuickValidation?: boolean;
+  };
+
+  if (!planText || !projectRoot) {
+    res.status(400).json({ error: 'planText and projectRoot are required' });
+    return;
+  }
+
+  try {
+    // First, analyze the codebase
+    const codebaseAnalysis = await analyzeCodebase(projectRoot);
+    const budget = complexityBudget || 'mvp';
+
+    let result: PlanValidationResult;
+    if (useQuickValidation) {
+      // Quick validation - no LLM, just pattern matching (free, instant)
+      result = quickValidatePlan(planText, codebaseAnalysis, budget);
+    } else {
+      // Full validation - uses LLM for deeper analysis (~$0.01-0.02)
+      result = await validatePlan(planText, codebaseAnalysis, budget);
+    }
+
+    res.json({
+      ...result,
+      codebaseAnalysis,
+      complexityBudget: budget,
+      displayText: formatValidationForDisplay(result),
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unknown error';
+    res.status(500).json({ error: `Validation failed: ${message}` });
+  }
+});
+
+// Get complexity budget options (for frontend)
+router.get('/complexity-budgets', (req: Request, res: Response) => {
+  res.json(COMPLEXITY_BUDGETS);
 });
 
 export default router;

@@ -9,6 +9,8 @@ import {
   ModeratorGate,
   extractQuestionsFromContent,
   FuturePainPanel,
+  CodebaseAnalysisPanel,
+  PlanValidationPanel,
 } from './components';
 import { BriefBuilder, briefOptionToText } from './components/BriefBuilder';
 import { FastCheckGate } from './components/FastCheckGate';
@@ -35,6 +37,9 @@ import type {
   RefineDiff,
   AlignmentData,
   IntentParaphraseResult,
+  CodebaseAnalysis,
+  PlanValidationResult,
+  ComplexityBudget,
 } from './types';
 import './App.css';
 
@@ -103,6 +108,14 @@ function App() {
 
   // Collapsed review panels
   const [collapsedPanels, setCollapsedPanels] = useState<Record<string, boolean>>({});
+
+  // Codebase analysis state
+  const [codebaseAnalysis, setCodebaseAnalysis] = useState<CodebaseAnalysis | null>(null);
+  const [analyzingCodebase, setAnalyzingCodebase] = useState(false);
+
+  // Plan validation state
+  const [planValidation, setPlanValidation] = useState<PlanValidationResult | null>(null);
+  const [validatingPlan, setValidatingPlan] = useState(false);
 
   const api = useApi();
 
@@ -492,10 +505,35 @@ function App() {
     setAlignmentData(null);
     setAlignSuggestedBriefs(null);
     setAlignmentDiscussion('');
+    // Reset codebase analysis and validation
+    setCodebaseAnalysis(null);
+    setPlanValidation(null);
   };
 
   const togglePanelCollapse = (panel: string) => {
     setCollapsedPanels(prev => ({ ...prev, [panel]: !prev[panel] }));
+  };
+
+  // Codebase analysis handlers
+  const handleAnalyzeCodebase = async (forceRefresh = false) => {
+    if (!context) return;
+    setAnalyzingCodebase(true);
+    const result = await api.analyzeCodebase(context.projectRoot, forceRefresh);
+    if (result) {
+      setCodebaseAnalysis(result);
+    }
+    setAnalyzingCodebase(false);
+  };
+
+  // Plan validation handler
+  const handleValidatePlan = async (budget: ComplexityBudget, quick: boolean) => {
+    if (!planText || !context) return;
+    setValidatingPlan(true);
+    const result = await api.validatePlan(planText, context.projectRoot, budget, quick);
+    if (result) {
+      setPlanValidation(result);
+    }
+    setValidatingPlan(false);
   };
 
   // Determine if we're in a loading state
@@ -528,6 +566,16 @@ function App() {
               docs={context.docs}
               missing={context.missing}
               loadedAt={context.loadedAt}
+              projectRoot={context.projectRoot}
+            />
+          )}
+
+          {context && (
+            <CodebaseAnalysisPanel
+              analysis={codebaseAnalysis}
+              onAnalyze={() => handleAnalyzeCodebase(false)}
+              onRefresh={() => handleAnalyzeCodebase(true)}
+              loading={analyzingCodebase}
               projectRoot={context.projectRoot}
             />
           )}
@@ -705,6 +753,16 @@ function App() {
                   Save to /artifacts
                 </button>
               </div>
+            )}
+
+            {/* Plan Validation - shown when plan exists */}
+            {planText && context && (
+              <PlanValidationPanel
+                validation={planValidation}
+                onValidate={handleValidatePlan}
+                loading={validatingPlan}
+                hasPlan={!!planText}
+              />
             )}
 
             {/* Future Pain Scan - shown when plan exists */}

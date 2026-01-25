@@ -285,3 +285,64 @@ export interface FuturePainResponse {
   usage: FuturePainUsage;
   flags: FuturePainFlags;
 }
+
+// Codebase Analysis types
+export interface NamingPatterns {
+  files: string;
+  folders: string;
+  components: string;
+  functions: string;
+}
+
+export interface CodebaseAnalysis {
+  projectRoot: string;
+  analyzedAt: string;
+  fileCount: number;
+  folderStructure: string[];
+  existingFiles: string[];
+  namingPatterns: NamingPatterns;
+  techStack: string[];
+  existingServices: string[];
+  existingComponents: string[];
+  existingUtils: string[];
+  codeStyle: string;
+  usesClasses: boolean;
+  usesFunctions: boolean;
+  hasTests: boolean;
+  hasTypes: boolean;
+  warnings: string[];
+  fromCache?: boolean;
+}
+
+// Complexity Budget types
+export type ComplexityBudget = 'mvp' | 'standard' | 'production';
+
+export interface ComplexityConstraints {
+  budget: ComplexityBudget;
+  allowed: string[];
+  notAllowed: string[];
+  description: string;
+}
+
+// Plan Validation types
+export interface ValidationIssue {
+  type: 'drift' | 'overbuilding' | 'naming' | 'existence' | 'convention';
+  severity: 'error' | 'warning' | 'info';
+  message: string;
+  suggestion?: string;
+  lineReference?: string;
+}
+
+export interface PlanValidationResult {
+  valid: boolean;
+  issues: ValidationIssue[];
+  driftRisks: string[];
+  overbuildingWarnings: string[];
+  namingIssues: string[];
+  existenceConflicts: string[];
+  suggestions: string[];
+  validatedAt: string;
+  codebaseAnalysis?: CodebaseAnalysis;
+  complexityBudget?: ComplexityBudget;
+  displayText?: string;
+}

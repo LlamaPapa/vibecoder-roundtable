@@ -7,3 +7,5 @@ export { ActionButtons } from './ActionButtons';
 export { StageBar } from './StageBar';
 export { ModeratorGate, extractQuestionsFromContent } from './ModeratorGate';
 export { FuturePainPanel } from './FuturePainPanel';
+export { CodebaseAnalysisPanel } from './CodebaseAnalysisPanel';
+export { PlanValidationPanel } from './PlanValidationPanel';

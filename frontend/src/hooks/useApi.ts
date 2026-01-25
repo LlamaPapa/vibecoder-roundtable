@@ -22,6 +22,9 @@ import type {
   RuntimeConfig,
   FuturePainModelPreset,
   FuturePainResponse,
+  CodebaseAnalysis,
+  PlanValidationResult,
+  ComplexityBudget,
 } from '../types';
 
 // Alignment result from the /align endpoint
@@ -516,6 +519,60 @@ export function useApi() {
     }
   }, []);
 
+  // CODEBASE ANALYSIS: Analyze project structure and patterns
+  const analyzeCodebase = useCallback(async (
+    projectRoot: string,
+    forceRefresh?: boolean
+  ): Promise<CodebaseAnalysis | null> => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch(`${API_BASE}/codebase/analyze`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ projectRoot, forceRefresh }),
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || 'Failed to analyze codebase');
+      }
+      return await res.json();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Unknown error');
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  // PLAN VALIDATION: Validate plan against codebase analysis
+  const validatePlan = useCallback(async (
+    planText: string,
+    projectRoot: string,
+    complexityBudget?: ComplexityBudget,
+    useQuickValidation?: boolean
+  ): Promise<PlanValidationResult | null> => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch(`${API_BASE}/roundtable/validate-plan`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ planText, projectRoot, complexityBudget, useQuickValidation }),
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || 'Failed to validate plan');
+      }
+      return await res.json();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Unknown error');
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
   return {
     loading,
     error,
@@ -540,5 +597,8 @@ export function useApi() {
     getConfig,
     // Future Pain Scan
     runFuturePainScan,
+    // Codebase Analysis & Validation
+    analyzeCodebase,
+    validatePlan,
   };
 }
