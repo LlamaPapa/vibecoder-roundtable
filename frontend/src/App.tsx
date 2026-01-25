@@ -581,6 +581,10 @@ function App() {
               analysis={codebaseAnalysis}
               onAnalyze={() => handleAnalyzeCodebase(false)}
               onRefresh={() => handleAnalyzeCodebase(true)}
+              onGenerateContext={async () => {
+                const result = await api.generateContextFile(context.projectRoot);
+                return result ? { filePath: result.filePath } : null;
+              }}
               loading={analyzingCodebase}
               projectRoot={context.projectRoot}
             />

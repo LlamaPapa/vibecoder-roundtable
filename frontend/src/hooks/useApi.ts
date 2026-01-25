@@ -576,6 +576,57 @@ export function useApi() {
     }
   }, []);
 
+  // CONTEXT GENERATOR: Generate .claude-context.md file
+  const generateContextFile = useCallback(async (
+    projectRoot: string,
+    options?: {
+      includeExamples?: boolean;
+      includeDriftRules?: boolean;
+      customRules?: string[];
+      forceRefresh?: boolean;
+    }
+  ): Promise<{
+    success: boolean;
+    filePath: string;
+    generatedAt: string;
+    analysis: CodebaseAnalysis;
+  } | null> => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch(`${API_BASE}/context/generate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ projectRoot, ...options }),
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || 'Failed to generate context file');
+      }
+      return await res.json();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Unknown error');
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  // Check if context file exists
+  const checkContextFile = useCallback(async (
+    projectRoot: string
+  ): Promise<{ exists: boolean; filePath: string } | null> => {
+    try {
+      const res = await fetch(`${API_BASE}/context/file-exists?projectRoot=${encodeURIComponent(projectRoot)}`);
+      if (!res.ok) {
+        return null;
+      }
+      return await res.json();
+    } catch {
+      return null;
+    }
+  }, []);
+
   return {
     loading,
     error,
@@ -603,5 +654,8 @@ export function useApi() {
     // Codebase Analysis & Validation
     analyzeCodebase,
     validatePlan,
+    // Context File Generator
+    generateContextFile,
+    checkContextFile,
   };
 }

@@ -7,8 +7,10 @@
  * - Existing services/components
  * - Tech stack
  * - Warnings
+ * - Button to generate .claude-context.md
  */
 
+import { useState } from 'react';
 import type { CodebaseAnalysis } from '../types';
 import './CodebaseAnalysisPanel.css';
 
@@ -16,6 +18,7 @@ interface CodebaseAnalysisPanelProps {
   analysis: CodebaseAnalysis | null;
   onAnalyze: () => void;
   onRefresh: () => void;
+  onGenerateContext?: () => Promise<{ filePath: string } | null>;
   loading: boolean;
   projectRoot: string;
 }
@@ -24,9 +27,26 @@ export function CodebaseAnalysisPanel({
   analysis,
   onAnalyze,
   onRefresh,
+  onGenerateContext,
   loading,
   projectRoot,
 }: CodebaseAnalysisPanelProps) {
+  const [generatingContext, setGeneratingContext] = useState(false);
+  const [contextGenerated, setContextGenerated] = useState<string | null>(null);
+
+  const handleGenerateContext = async () => {
+    if (!onGenerateContext) return;
+    setGeneratingContext(true);
+    setContextGenerated(null);
+    const result = await onGenerateContext();
+    if (result) {
+      setContextGenerated(result.filePath);
+      // Auto-dismiss after 5 seconds
+      setTimeout(() => setContextGenerated(null), 5000);
+    }
+    setGeneratingContext(false);
+  };
+
   if (!projectRoot) {
     return null;
   }
@@ -183,6 +203,28 @@ export function CodebaseAnalysisPanel({
           <div className="analysis-footer">
             <span className="timestamp">Analyzed: {new Date(analysis.analyzedAt).toLocaleString()}</span>
           </div>
+
+          {/* Context File Generator */}
+          {onGenerateContext && (
+            <div className="context-generator">
+              <div className="context-info">
+                <h5>Claude Code Integration</h5>
+                <p>Generate a <code>.claude-context.md</code> file that Claude Code reads automatically.</p>
+              </div>
+              <button
+                onClick={handleGenerateContext}
+                disabled={generatingContext || loading}
+                className="generate-context-btn"
+              >
+                {generatingContext ? 'Generating...' : 'Generate .claude-context.md'}
+              </button>
+              {contextGenerated && (
+                <div className="context-success">
+                  Created: <code>{contextGenerated}</code>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
     </div>
