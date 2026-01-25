@@ -152,14 +152,17 @@ export function useApi() {
     }
   }, []);
 
-  const runRoundtable = useCallback(async (snapshot: Snapshot): Promise<RoundtableResult | null> => {
+  const runRoundtable = useCallback(async (
+    snapshot: Snapshot,
+    complexityBudget?: ComplexityBudget
+  ): Promise<RoundtableResult | null> => {
     setLoading(true);
     setError(null);
     try {
       const res = await fetch(`${API_BASE}/roundtable/run`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ snapshot }),
+        body: JSON.stringify({ snapshot, complexityBudget }),
       });
       if (!res.ok) {
         const data = await res.json();

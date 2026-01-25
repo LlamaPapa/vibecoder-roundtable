@@ -117,6 +117,9 @@ function App() {
   const [planValidation, setPlanValidation] = useState<PlanValidationResult | null>(null);
   const [validatingPlan, setValidatingPlan] = useState(false);
 
+  // Complexity budget state (default to MVP)
+  const [selectedBudget, setSelectedBudget] = useState<ComplexityBudget>('mvp');
+
   const api = useApi();
 
   const handleLoadContext = async () => {
@@ -274,7 +277,7 @@ function App() {
   const handleEscalateToFull = async () => {
     if (!snapshot) return;
     setStage('full-loop');
-    const result = await api.runRoundtable(snapshot);
+    const result = await api.runRoundtable(snapshot, selectedBudget);
     if (result) {
       setReviews(result);
       setHasFullLoop(true);
@@ -306,7 +309,7 @@ function App() {
     let reviewsToUse = reviews;
     if (!reviewsToUse) {
       setStage('full-loop');
-      const roundtableResult = await api.runRoundtable(snapshot);
+      const roundtableResult = await api.runRoundtable(snapshot, selectedBudget);
       if (!roundtableResult) {
         setStage('review');
         return;
@@ -508,6 +511,8 @@ function App() {
     // Reset codebase analysis and validation
     setCodebaseAnalysis(null);
     setPlanValidation(null);
+    // Reset budget to default
+    setSelectedBudget('mvp');
   };
 
   const togglePanelCollapse = (panel: string) => {
@@ -578,6 +583,26 @@ function App() {
               loading={analyzingCodebase}
               projectRoot={context.projectRoot}
             />
+          )}
+
+          {/* Complexity Budget Selector */}
+          {context && (
+            <div className="budget-selector">
+              <label htmlFor="budget-select">Complexity Budget:</label>
+              <select
+                id="budget-select"
+                value={selectedBudget}
+                onChange={(e) => setSelectedBudget(e.target.value as ComplexityBudget)}
+                disabled={!!snapshot}
+              >
+                <option value="mvp">MVP - Minimal, ships fast</option>
+                <option value="standard">Standard - Usable daily</option>
+                <option value="production">Production - Full coverage</option>
+              </select>
+              {snapshot && (
+                <span className="budget-locked">Locked for this session</span>
+              )}
+            </div>
           )}
         </section>
 

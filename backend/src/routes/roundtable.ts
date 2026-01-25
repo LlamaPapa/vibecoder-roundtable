@@ -528,16 +528,90 @@ Respond with JSON only.`;
   }
 });
 
+// Helper to build codebase-aware system prompts
+function buildEnhancedSystemPrompt(
+  basePrompt: string,
+  codebaseAnalysis: CodebaseAnalysis | null,
+  complexityBudget: ComplexityBudget
+): string {
+  const budgetConstraints = COMPLEXITY_BUDGETS[complexityBudget];
+
+  let enhanced = basePrompt;
+
+  // Add complexity budget constraints
+  enhanced += `\n\n## COMPLEXITY BUDGET: ${complexityBudget.toUpperCase()}
+
+${budgetConstraints.description}
+
+ALLOWED in this budget:
+${budgetConstraints.allowed.map(a => `- ${a}`).join('\n')}
+
+NOT ALLOWED in this budget:
+${budgetConstraints.notAllowed.map(n => `- ${n}`).join('\n')}
+
+IMPORTANT: Do NOT suggest anything from the "not allowed" list. Keep recommendations within budget.`;
+
+  // Add codebase analysis if available
+  if (codebaseAnalysis) {
+    enhanced += `\n\n## CODEBASE REALITY (from actual project scan)
+
+This is ground truth about the codebase. Your recommendations MUST align with these patterns.
+
+### Naming Conventions (FOLLOW THESE EXACTLY)
+- Files: ${codebaseAnalysis.namingPatterns.files}
+- Folders: ${codebaseAnalysis.namingPatterns.folders}
+- Components: ${codebaseAnalysis.namingPatterns.components}
+- Functions: ${codebaseAnalysis.namingPatterns.functions}
+
+### Tech Stack
+${codebaseAnalysis.techStack.join(', ') || 'Unknown'}
+
+### Code Style
+${codebaseAnalysis.codeStyle}
+- Uses classes: ${codebaseAnalysis.usesClasses ? 'Yes' : 'No'}
+- Uses functions: ${codebaseAnalysis.usesFunctions ? 'Yes' : 'No'}
+
+### EXISTING RESOURCES (DO NOT RECREATE)
+- Services: ${codebaseAnalysis.existingServices.join(', ') || 'none found'}
+- Components: ${codebaseAnalysis.existingComponents.slice(0, 15).join(', ') || 'none found'}
+- Utilities: ${codebaseAnalysis.existingUtils.join(', ') || 'none found'}
+
+### Warnings
+${codebaseAnalysis.warnings.length > 0 ? codebaseAnalysis.warnings.map(w => `- ${w}`).join('\n') : '- None'}
+
+CRITICAL RULES:
+1. Use existing patterns - do NOT invent new conventions
+2. Reuse existing services/utils when possible - do NOT recreate
+3. Follow the naming patterns EXACTLY
+4. Stay within the complexity budget`;
+  }
+
+  return enhanced;
+}
+
 // Full Roundtable endpoint - 3 models in parallel
 router.post('/run', async (req: Request, res: Response) => {
-  const { snapshot } = req.body as { snapshot: Snapshot };
+  const { snapshot, complexityBudget } = req.body as {
+    snapshot: Snapshot;
+    complexityBudget?: ComplexityBudget;
+  };
 
   if (!snapshot || !snapshot.snapshotId) {
     res.status(400).json({ error: 'Valid snapshot is required' });
     return;
   }
 
+  const budget = complexityBudget || 'mvp';
   const docsContent = buildDocsContent(snapshot);
+
+  // Auto-analyze codebase before running reviewers
+  let codebaseAnalysis: CodebaseAnalysis | null = null;
+  try {
+    codebaseAnalysis = await analyzeCodebase(snapshot.projectRoot);
+  } catch (err) {
+    // Continue without codebase analysis if it fails
+    console.warn('Codebase analysis failed, continuing without it:', err);
+  }
 
   // Build context info for prompts
   const contextInfo = `SNAPSHOT INFO:
@@ -545,7 +619,9 @@ router.post('/run', async (req: Request, res: Response) => {
 - projectRoot: ${snapshot.projectRoot}
 - lockedAt: ${snapshot.lockedAt}
 - docsIncluded: ${snapshot.docs.filter(d => d.exists).map(d => `${d.name} (${d.lastModified})`).join(', ')}
-- docsMissing: ${snapshot.missing.length > 0 ? snapshot.missing.join(', ') : 'none'}`;
+- docsMissing: ${snapshot.missing.length > 0 ? snapshot.missing.join(', ') : 'none'}
+- complexityBudget: ${budget.toUpperCase()}
+- codebaseAnalyzed: ${codebaseAnalysis ? 'yes' : 'no'}`;
 
   const userPrompt = `${contextInfo}
 
@@ -567,11 +643,16 @@ ${docsContent}`;
     const implementerModel = getRoleModel('implementer');
     const skepticModel = getRoleModel('skeptic');
 
-    // Run all three reviews in parallel
+    // Build enhanced system prompts with codebase analysis and budget
+    const enhancedArchitect = buildEnhancedSystemPrompt(ARCHITECT_SYSTEM, codebaseAnalysis, budget);
+    const enhancedImplementer = buildEnhancedSystemPrompt(IMPLEMENTER_SYSTEM, codebaseAnalysis, budget);
+    const enhancedSkeptic = buildEnhancedSystemPrompt(SKEPTIC_SYSTEM, codebaseAnalysis, budget);
+
+    // Run all three reviews in parallel with enhanced prompts
     const [architectResult, implementerResult, skepticResult] = await Promise.all([
-      chatCompletionWithUsage(ARCHITECT_SYSTEM, userPrompt, architectModel),
-      messageCompletionWithUsage(IMPLEMENTER_SYSTEM, userPrompt, implementerModel),
-      chatCompletionWithUsage(SKEPTIC_SYSTEM, userPrompt, skepticModel),
+      chatCompletionWithUsage(enhancedArchitect, userPrompt, architectModel),
+      messageCompletionWithUsage(enhancedImplementer, userPrompt, implementerModel),
+      chatCompletionWithUsage(enhancedSkeptic, userPrompt, skepticModel),
     ]);
 
     // Track costs
@@ -609,7 +690,20 @@ ${docsContent}`;
       skeptic,
     };
 
-    res.json(result);
+    // Include metadata about what was injected
+    res.json({
+      ...result,
+      meta: {
+        complexityBudget: budget,
+        codebaseAnalyzed: !!codebaseAnalysis,
+        codebaseAnalysis: codebaseAnalysis ? {
+          fileCount: codebaseAnalysis.fileCount,
+          techStack: codebaseAnalysis.techStack,
+          existingServices: codebaseAnalysis.existingServices,
+          namingPatterns: codebaseAnalysis.namingPatterns,
+        } : null,
+      },
+    });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Unknown error';
     res.status(500).json({ error: `Roundtable failed: ${message}` });
