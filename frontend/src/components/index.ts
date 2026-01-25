@@ -10,3 +10,4 @@ export { FuturePainPanel } from './FuturePainPanel';
 export { CodebaseAnalysisPanel } from './CodebaseAnalysisPanel';
 export { PlanValidationPanel } from './PlanValidationPanel';
 export { WatcherPanel } from './WatcherPanel';
+export { CheckpointPanel } from './CheckpointPanel';

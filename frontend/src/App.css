@@ -2756,3 +2756,444 @@ button:disabled {
 .copy-fix-btn:hover {
   background: #2ea043;
 }
+
+/* ========================================
+   Checkpoint Panel
+   ======================================== */
+
+.checkpoint-panel {
+  background: #0d1117;
+  border: 1px solid #30363d;
+  border-radius: 8px;
+  overflow: hidden;
+  margin-top: 1rem;
+}
+
+.checkpoint-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.75rem 1rem;
+  background: #161b22;
+  border-bottom: 1px solid #30363d;
+}
+
+.checkpoint-header h4 {
+  margin: 0;
+  font-size: 0.9rem;
+  color: #c9d1d9;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.checkpoint-header .session-id {
+  font-size: 0.7rem;
+  color: #6e7681;
+  font-family: monospace;
+}
+
+.status-badge {
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.status-badge.status-idle {
+  background: rgba(139, 148, 158, 0.2);
+  color: #8b949e;
+}
+
+.status-badge.status-running {
+  background: rgba(56, 139, 253, 0.2);
+  color: #58a6ff;
+}
+
+.status-badge.status-completed {
+  background: rgba(63, 185, 80, 0.2);
+  color: #3fb950;
+}
+
+.status-badge.status-aborted {
+  background: rgba(248, 81, 73, 0.2);
+  color: #f85149;
+}
+
+.checkpoint-error {
+  padding: 0.5rem 1rem;
+  background: rgba(248, 81, 73, 0.1);
+  border-bottom: 1px solid #f85149;
+  color: #f85149;
+  font-size: 0.8rem;
+}
+
+.checkpoint-init {
+  padding: 2rem;
+  text-align: center;
+}
+
+.checkpoint-init p {
+  color: #8b949e;
+  margin-bottom: 1rem;
+}
+
+.checkpoint-init .hint {
+  display: block;
+  margin-top: 0.5rem;
+  font-size: 0.75rem;
+  color: #6e7681;
+}
+
+.init-btn, .start-btn {
+  padding: 0.5rem 1.5rem;
+  background: linear-gradient(135deg, #238636 0%, #1a7f37 100%);
+  border: 1px solid #2ea043;
+  color: #fff;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.init-btn:hover:not(:disabled), .start-btn:hover:not(:disabled) {
+  background: linear-gradient(135deg, #2ea043 0%, #238636 100%);
+}
+
+.init-btn:disabled, .start-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Progress bar */
+.checkpoint-progress {
+  padding: 0.75rem 1rem;
+  background: #161b22;
+  border-bottom: 1px solid #30363d;
+}
+
+.progress-bar {
+  height: 6px;
+  background: #21262d;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #238636, #3fb950);
+  transition: width 0.3s ease;
+}
+
+.progress-text {
+  margin-top: 0.5rem;
+  font-size: 0.75rem;
+  color: #8b949e;
+  text-align: center;
+}
+
+/* Phase list */
+.checkpoint-phases {
+  max-height: 200px;
+  overflow-y: auto;
+  padding: 0.5rem;
+}
+
+.checkpoint-phase {
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  margin-bottom: 0.25rem;
+  cursor: pointer;
+  transition: background 0.1s ease;
+  border-left: 3px solid transparent;
+}
+
+.checkpoint-phase:hover {
+  background: #21262d;
+}
+
+.checkpoint-phase.current {
+  background: rgba(56, 139, 253, 0.1);
+  border-left-color: #58a6ff;
+}
+
+.checkpoint-phase.approved {
+  border-left-color: #3fb950;
+}
+
+.checkpoint-phase.rejected {
+  border-left-color: #f85149;
+}
+
+.checkpoint-phase.skipped {
+  opacity: 0.6;
+}
+
+.phase-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.phase-icon {
+  font-size: 0.8rem;
+}
+
+.phase-number {
+  font-size: 0.75rem;
+  color: #8b949e;
+  font-weight: 600;
+}
+
+.phase-title {
+  flex: 1;
+  font-size: 0.8rem;
+  color: #c9d1d9;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.phase-score {
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 0.1rem 0.4rem;
+  border-radius: 3px;
+}
+
+.score-excellent {
+  background: rgba(63, 185, 80, 0.2);
+  color: #3fb950;
+}
+
+.score-good {
+  background: rgba(56, 139, 253, 0.2);
+  color: #58a6ff;
+}
+
+.score-fair {
+  background: rgba(240, 136, 62, 0.2);
+  color: #f0883e;
+}
+
+.score-poor {
+  background: rgba(248, 81, 73, 0.2);
+  color: #f85149;
+}
+
+.phase-details {
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid #30363d;
+}
+
+.validation-summary {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  color: #8b949e;
+}
+
+.validation-summary .passed {
+  color: #3fb950;
+}
+
+.validation-summary .failed {
+  color: #f85149;
+}
+
+.validation-issues {
+  margin: 0.5rem 0 0 0;
+  padding-left: 1.25rem;
+  font-size: 0.75rem;
+  color: #f0883e;
+}
+
+/* Controls */
+.checkpoint-controls {
+  padding: 1rem;
+  border-top: 1px solid #30363d;
+}
+
+.current-phase-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+
+.current-phase-info h5 {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #c9d1d9;
+}
+
+.phase-status-badge {
+  padding: 0.15rem 0.4rem;
+  border-radius: 3px;
+  font-size: 0.65rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.phase-status-badge.in_progress {
+  background: rgba(56, 139, 253, 0.2);
+  color: #58a6ff;
+}
+
+.phase-status-badge.validating {
+  background: rgba(240, 136, 62, 0.2);
+  color: #f0883e;
+}
+
+.phase-status-badge.rejected {
+  background: rgba(248, 81, 73, 0.2);
+  color: #f85149;
+}
+
+.phase-instructions {
+  margin-bottom: 0.75rem;
+}
+
+.instructions-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.25rem;
+  font-size: 0.75rem;
+  color: #8b949e;
+}
+
+.instructions-content {
+  background: #0d1117;
+  border: 1px solid #30363d;
+  border-radius: 4px;
+  padding: 0.75rem;
+  font-size: 0.75rem;
+  color: #c9d1d9;
+  white-space: pre-wrap;
+  max-height: 150px;
+  overflow-y: auto;
+  margin: 0;
+}
+
+.phase-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.phase-actions button {
+  padding: 0.4rem 0.75rem;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.validate-btn {
+  background: linear-gradient(135deg, #1f6feb 0%, #388bfd 100%);
+  border: 1px solid #388bfd;
+  color: #fff;
+}
+
+.validate-btn:hover:not(:disabled) {
+  background: linear-gradient(135deg, #388bfd 0%, #1f6feb 100%);
+}
+
+.approve-btn {
+  background: linear-gradient(135deg, #238636 0%, #1a7f37 100%);
+  border: 1px solid #2ea043;
+  color: #fff;
+}
+
+.approve-btn:hover:not(:disabled) {
+  background: linear-gradient(135deg, #2ea043 0%, #238636 100%);
+}
+
+.approve-btn.warning {
+  background: linear-gradient(135deg, #9e6a03 0%, #bb8009 100%);
+  border: 1px solid #bb8009;
+}
+
+.reject-btn {
+  background: #21262d;
+  border: 1px solid #f85149;
+  color: #f85149;
+}
+
+.reject-btn:hover {
+  background: #f85149;
+  color: #fff;
+}
+
+.retry-btn {
+  background: linear-gradient(135deg, #1f6feb 0%, #388bfd 100%);
+  border: 1px solid #388bfd;
+  color: #fff;
+}
+
+.skip-btn {
+  background: #21262d;
+  border: 1px solid #30363d;
+  color: #8b949e;
+}
+
+.skip-btn:hover {
+  background: #30363d;
+  color: #c9d1d9;
+}
+
+.abort-btn {
+  background: #21262d;
+  border: 1px solid #f85149;
+  color: #f85149;
+}
+
+.abort-btn:hover {
+  background: rgba(248, 81, 73, 0.2);
+}
+
+/* Start section */
+.checkpoint-start {
+  padding: 1.5rem;
+  text-align: center;
+  border-top: 1px solid #30363d;
+}
+
+/* Complete section */
+.checkpoint-complete, .checkpoint-aborted {
+  padding: 2rem;
+  text-align: center;
+}
+
+.complete-icon, .aborted-icon {
+  font-size: 2rem;
+  margin-bottom: 0.5rem;
+}
+
+.checkpoint-complete h5, .checkpoint-aborted h5 {
+  margin: 0 0 0.75rem 0;
+  color: #c9d1d9;
+}
+
+.overall-score {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin-bottom: 1rem;
+}
+
+.restart-btn {
+  padding: 0.4rem 1rem;
+  background: #21262d;
+  border: 1px solid #30363d;
+  color: #c9d1d9;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.restart-btn:hover {
+  background: #30363d;
+}

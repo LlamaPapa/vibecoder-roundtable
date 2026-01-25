@@ -12,6 +12,7 @@ import {
   CodebaseAnalysisPanel,
   PlanValidationPanel,
   WatcherPanel,
+  CheckpointPanel,
 } from './components';
 import { DriftMonitorPanel } from './components/DriftMonitorPanel';
 import { BriefBuilder, briefOptionToText } from './components/BriefBuilder';
@@ -840,6 +841,17 @@ function App() {
                 planText={planText}
                 onDriftDetected={(event) => {
                   console.log('Real-time drift:', event);
+                }}
+              />
+            )}
+
+            {/* Checkpoint Execution - phased execution with gates */}
+            {planText && context && (
+              <CheckpointPanel
+                projectRoot={context.projectRoot}
+                planText={planText}
+                onPhaseChange={(phase) => {
+                  console.log('Phase changed:', phase);
                 }}
               />
             )}
