@@ -19,6 +19,7 @@ import checkpointRoutes from './routes/checkpoint.js';
 import gitRoutes from './routes/git.js';
 import feedbackRoutes from './routes/feedback.js';
 import orchestratorRoutes from './routes/orchestrator.js';
+import microAgentsRoutes from './routes/microAgents.js';
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -50,6 +51,7 @@ app.use('/api/checkpoint', checkpointRoutes);
 app.use('/api/git', gitRoutes);
 app.use('/api/feedback', feedbackRoutes);
 app.use('/api/orchestrator', orchestratorRoutes);
+app.use('/api/micro-agents', microAgentsRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {
