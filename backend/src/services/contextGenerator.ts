@@ -21,6 +21,8 @@ export interface ContextGeneratorOptions {
   includeDriftRules?: boolean;    // Include drift prevention rules (default: true)
   customRules?: string[];         // Additional custom rules to include
   forceRefresh?: boolean;         // Force fresh analysis (default: false)
+  planText?: string;              // Optional plan to include for execution
+  planTitle?: string;             // Optional title for the plan section
 }
 
 export interface GeneratedContext {
@@ -42,6 +44,8 @@ export async function generateContextFile(
     includeDriftRules = true,
     customRules = [],
     forceRefresh = false,
+    planText,
+    planTitle,
   } = options;
 
   // Analyze the codebase
@@ -55,6 +59,8 @@ export async function generateContextFile(
     includeExamples,
     includeDriftRules,
     customRules,
+    planText,
+    planTitle,
   });
 
   // Write to file
@@ -78,18 +84,35 @@ function generateContextMarkdown(
     includeExamples: boolean;
     includeDriftRules: boolean;
     customRules: string[];
+    planText?: string;
+    planTitle?: string;
   }
 ): string {
   const sections: string[] = [];
 
-  // Header
-  sections.push(`# Project Context for Claude
+  // Header - different if plan is included
+  if (options.planText) {
+    sections.push(`# Execution Context for Claude Code
+
+> **Auto-generated** on ${new Date().toISOString()}
+> This file contains the plan to execute AND codebase rules to follow.
+> **IMPORTANT**: Execute the plan below while following all rules in this file.
+
+---`);
+  } else {
+    sections.push(`# Project Context for Claude
 
 > **Auto-generated** on ${new Date().toISOString()}
 > This file helps Claude understand this codebase. Do not edit manually.
 > Regenerate with: \`POST /api/context/generate\`
 
 ---`);
+  }
+
+  // If plan is included, put it FIRST (most important)
+  if (options.planText) {
+    sections.push(generatePlanSection(options.planText, options.planTitle));
+  }
 
   // Tech Stack
   sections.push(generateTechStackSection(analysis));
@@ -122,6 +145,25 @@ function generateContextMarkdown(
   }
 
   return sections.join('\n\n');
+}
+
+/**
+ * Generate the plan section for the context file
+ */
+function generatePlanSection(planText: string, planTitle?: string): string {
+  const title = planTitle || 'Implementation Plan';
+
+  return `## 🎯 ${title}
+
+**EXECUTE THIS PLAN** while following all the rules below.
+
+---
+
+${planText}
+
+---
+
+**END OF PLAN** - Now follow the codebase rules below while implementing.`;
 }
 
 function generateTechStackSection(analysis: CodebaseAnalysis): string {
@@ -415,6 +457,25 @@ function generateWarningsSection(analysis: CodebaseAnalysis): string {
   return `## Warnings
 
 ${analysis.warnings.map(w => `- ⚠️ ${w}`).join('\n')}`;
+}
+
+/**
+ * Export a plan with context for Claude Code
+ * Creates a .claude-context.md with both the plan AND codebase rules
+ */
+export async function exportPlanForClaudeCode(
+  projectRoot: string,
+  planText: string,
+  planTitle?: string
+): Promise<GeneratedContext> {
+  return generateContextFile({
+    projectRoot,
+    planText,
+    planTitle,
+    includeExamples: true,
+    includeDriftRules: true,
+    forceRefresh: false,
+  });
 }
 
 /**

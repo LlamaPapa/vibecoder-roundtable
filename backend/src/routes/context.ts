@@ -7,6 +7,7 @@ import {
   contextFileExists,
   readContextFile,
   deleteContextFile,
+  exportPlanForClaudeCode,
 } from '../services/contextGenerator.js';
 
 const router = Router();
@@ -246,6 +247,55 @@ router.delete('/file', async (req: Request, res: Response) => {
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Unknown error';
     res.status(500).json({ error: `Failed to delete context file: ${message}` });
+  }
+});
+
+/**
+ * Export plan with context for Claude Code
+ * Creates .claude-context.md with both the plan AND codebase rules
+ *
+ * Body:
+ * - projectRoot: string (required)
+ * - planText: string (required) - The plan markdown to inject
+ * - planTitle?: string (optional) - Title for the plan section
+ */
+router.post('/export', async (req: Request, res: Response) => {
+  const { projectRoot, planText, planTitle } = req.body as {
+    projectRoot: string;
+    planText: string;
+    planTitle?: string;
+  };
+
+  if (!projectRoot) {
+    res.status(400).json({ error: 'projectRoot is required' });
+    return;
+  }
+
+  if (!planText) {
+    res.status(400).json({ error: 'planText is required' });
+    return;
+  }
+
+  try {
+    const result = await exportPlanForClaudeCode(projectRoot, planText, planTitle);
+
+    res.json({
+      success: true,
+      message: 'Plan exported with context for Claude Code',
+      filePath: result.filePath,
+      generatedAt: result.generatedAt,
+      analysis: {
+        fileCount: result.analysis.fileCount,
+        techStack: result.analysis.techStack,
+        namingPatterns: result.analysis.namingPatterns,
+        existingServices: result.analysis.existingServices,
+        existingComponents: result.analysis.existingComponents,
+      },
+      contentPreview: result.content.substring(0, 500) + '...',
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unknown error';
+    res.status(500).json({ error: `Failed to export plan: ${message}` });
   }
 });
 

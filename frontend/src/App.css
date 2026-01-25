@@ -486,6 +486,27 @@ button:disabled {
   border: 1px solid #30363d;
 }
 
+.export-btn {
+  padding: 0.25rem 0.5rem;
+  font-size: 0.75rem;
+  background: linear-gradient(135deg, #238636 0%, #1a7f37 100%);
+  border: 1px solid #2ea043;
+  color: #fff;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.export-btn:hover:not(:disabled) {
+  background: linear-gradient(135deg, #2ea043 0%, #238636 100%);
+  border-color: #3fb950;
+}
+
+.export-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 .plan-content {
   flex: 1;
   padding: 1rem;

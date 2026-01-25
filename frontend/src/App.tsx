@@ -118,6 +118,9 @@ function App() {
   const [planValidation, setPlanValidation] = useState<PlanValidationResult | null>(null);
   const [validatingPlan, setValidatingPlan] = useState(false);
 
+  // Export for Claude Code state
+  const [exporting, setExporting] = useState(false);
+
   // Complexity budget state (default to MVP)
   const [selectedBudget, setSelectedBudget] = useState<ComplexityBudget>('mvp');
 
@@ -401,6 +404,17 @@ function App() {
       setSavedArtifacts(result);
       setStage('done');
     }
+  };
+
+  // Export plan + codebase rules to .claude-context.md for Claude Code
+  const handleExportForClaudeCode = async () => {
+    if (!planText || !projectRoot) return;
+    setExporting(true);
+    const result = await api.exportPlanForClaudeCode(projectRoot, planText, 'Implementation Plan');
+    if (result?.success) {
+      alert(`Exported to ${result.filePath}\n\nOpen this project in Claude Code to execute the plan.`);
+    }
+    setExporting(false);
   };
 
   const handleRefine = async (refinementText: string) => {
@@ -755,6 +769,8 @@ function App() {
               refinements={refinements}
               onRefine={stage === 'plan' ? handleRefine : undefined}
               refining={refining}
+              onExportForClaudeCode={handleExportForClaudeCode}
+              exporting={exporting}
             />
 
             {/* Refine Menu */}

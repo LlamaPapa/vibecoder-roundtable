@@ -9,9 +9,11 @@ interface PlanOutputProps {
   refinements?: RefinementEntry[];
   onRefine?: (refinementText: string) => void;
   refining?: boolean;
+  onExportForClaudeCode?: () => void;
+  exporting?: boolean;
 }
 
-export function PlanOutput({ planText, docUpdatesText, loading, refinements = [], onRefine, refining }: PlanOutputProps) {
+export function PlanOutput({ planText, docUpdatesText, loading, refinements = [], onRefine, refining, onExportForClaudeCode, exporting }: PlanOutputProps) {
   // Technical is now the default
   const [activeTab, setActiveTab] = useState<'layman' | 'technical'>('technical');
   const [refinementText, setRefinementText] = useState('');
@@ -56,9 +58,21 @@ export function PlanOutput({ planText, docUpdatesText, loading, refinements = []
               </div>
             )}
             {planText && (
-              <button onClick={() => copyToClipboard(copyableContent)} className="copy-btn">
-                Copy to Clipboard
-              </button>
+              <>
+                <button onClick={() => copyToClipboard(copyableContent)} className="copy-btn">
+                  Copy to Clipboard
+                </button>
+                {onExportForClaudeCode && (
+                  <button
+                    onClick={onExportForClaudeCode}
+                    className="export-btn"
+                    disabled={exporting}
+                    title="Export plan with codebase rules to .claude-context.md"
+                  >
+                    {exporting ? 'Exporting...' : 'Export for Claude Code'}
+                  </button>
+                )}
+              </>
             )}
           </div>
         </div>

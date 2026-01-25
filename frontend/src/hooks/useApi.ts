@@ -627,6 +627,38 @@ export function useApi() {
     }
   }, []);
 
+  // EXPORT FOR CLAUDE CODE: Export plan with context file
+  const exportPlanForClaudeCode = useCallback(async (
+    projectRoot: string,
+    planText: string,
+    planTitle?: string
+  ): Promise<{
+    success: boolean;
+    filePath: string;
+    generatedAt: string;
+    message: string;
+  } | null> => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch(`${API_BASE}/context/export`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ projectRoot, planText, planTitle }),
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || 'Failed to export plan for Claude Code');
+      }
+      return await res.json();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Unknown error');
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
   return {
     loading,
     error,
@@ -657,5 +689,7 @@ export function useApi() {
     // Context File Generator
     generateContextFile,
     checkContextFile,
+    // Export for Claude Code
+    exportPlanForClaudeCode,
   };
 }
