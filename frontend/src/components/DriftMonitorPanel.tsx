@@ -28,6 +28,20 @@ export function DriftMonitorPanel({
   const [driftEvents, setDriftEvents] = useState<DriftEvent[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  // Copy fix instruction to clipboard
+  const copyFixInstruction = async (event: DriftEvent) => {
+    if (!event.fixInstruction) return;
+
+    try {
+      await navigator.clipboard.writeText(event.fixInstruction);
+      setCopiedId(event.id);
+      setTimeout(() => setCopiedId(null), 2000);
+    } catch (err) {
+      console.error('Failed to copy:', err);
+    }
+  };
   const [autoRefresh, setAutoRefresh] = useState(true);
 
   // Fetch current status
@@ -296,6 +310,16 @@ export function DriftMonitorPanel({
                 {event.suggestion && (
                   <div className="event-suggestion">
                     💡 {event.suggestion}
+                  </div>
+                )}
+                {event.fixInstruction && (
+                  <div className="event-fix">
+                    <button
+                      onClick={() => copyFixInstruction(event)}
+                      className={`copy-fix-btn ${copiedId === event.id ? 'copied' : ''}`}
+                    >
+                      {copiedId === event.id ? '✓ Copied!' : '📋 Copy Fix for Agent'}
+                    </button>
                   </div>
                 )}
               </div>

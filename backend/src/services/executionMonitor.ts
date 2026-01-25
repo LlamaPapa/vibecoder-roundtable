@@ -43,6 +43,7 @@ export interface DriftEvent {
   actual?: string;
   suggestion?: string;
   planReference?: string;   // Which part of plan this relates to
+  fixInstruction?: string;  // Copy-paste instruction for agent to fix
 }
 
 export interface MonitorSession {
@@ -365,6 +366,7 @@ export class ExecutionMonitor extends EventEmitter {
         filePath: filename,
         message: `File deleted but deletion not mentioned in plan`,
         suggestion: 'Verify this deletion was intentional',
+        fixInstruction: `STOP. You deleted "${filename}" but this deletion was NOT in the plan. If this was a mistake, restore it with: git checkout HEAD -- "${filename}"`,
       });
     }
   }
@@ -385,6 +387,10 @@ export class ExecutionMonitor extends EventEmitter {
     const actualPattern = this.detectCase(baseName);
 
     if (expectedPattern !== 'unknown' && actualPattern !== expectedPattern) {
+      const correctName = this.convertCase(baseName, expectedPattern) + ext;
+      const dirPath = path.dirname(filename);
+      const newPath = dirPath === '.' ? correctName : `${dirPath}/${correctName}`;
+
       return {
         id: `drift-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         timestamp: new Date().toISOString(),
@@ -394,7 +400,8 @@ export class ExecutionMonitor extends EventEmitter {
         message: `File naming doesn't match project convention`,
         expected: expectedPattern,
         actual: actualPattern,
-        suggestion: `Rename to use ${expectedPattern} (e.g., ${this.convertCase(baseName, expectedPattern)}${ext})`,
+        suggestion: `Rename to use ${expectedPattern} (e.g., ${correctName})`,
+        fixInstruction: `STOP. You created "${filename}" but this project uses ${expectedPattern} naming. Rename it to "${newPath}" before continuing.`,
       };
     }
 
@@ -429,6 +436,7 @@ export class ExecutionMonitor extends EventEmitter {
         filePath: filename,
         message: `File created but not mentioned in the approved plan`,
         suggestion: 'Verify this file is necessary for the plan. If not, consider removing it.',
+        fixInstruction: `STOP. You created "${filename}" but this file was NOT in the approved plan. Either: (1) Delete it if not needed, or (2) Explain why it's necessary before continuing.`,
       };
     }
 
@@ -455,6 +463,7 @@ export class ExecutionMonitor extends EventEmitter {
         filePath: filename,
         message: `A similar service "${existingService}" already exists`,
         suggestion: `Use or extend the existing "${existingService}" instead of creating a new one`,
+        fixInstruction: `STOP. You created "${filename}" but "${existingService}" already exists in this codebase. Delete the new file and use/extend the existing "${existingService}" instead. Do NOT create duplicate services.`,
       };
     }
 
@@ -471,6 +480,7 @@ export class ExecutionMonitor extends EventEmitter {
         filePath: filename,
         message: `Component "${existingComponent}" already exists`,
         suggestion: `Use or extend the existing "${existingComponent}" instead of creating a new one`,
+        fixInstruction: `STOP. You created "${filename}" but component "${existingComponent}" already exists. Delete the new file and import/extend the existing "${existingComponent}" instead. Do NOT create duplicate components.`,
       };
     }
 
@@ -490,6 +500,7 @@ export class ExecutionMonitor extends EventEmitter {
         f.toLowerCase().includes('service')
       );
       if (servicesFolder) {
+        const correctPath = `${servicesFolder}/${path.basename(filename)}`;
         return {
           id: `drift-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
           timestamp: new Date().toISOString(),
@@ -499,7 +510,8 @@ export class ExecutionMonitor extends EventEmitter {
           message: `Service file should be in the services folder`,
           expected: `${servicesFolder}/`,
           actual: dirName,
-          suggestion: `Move to ${servicesFolder}/${path.basename(filename)}`,
+          suggestion: `Move to ${correctPath}`,
+          fixInstruction: `STOP. You created "${filename}" in the wrong location. Services belong in "${servicesFolder}/". Move the file to "${correctPath}" before continuing.`,
         };
       }
     }
@@ -515,6 +527,7 @@ export class ExecutionMonitor extends EventEmitter {
         f.toLowerCase().includes('component')
       );
       if (componentsFolder && !filename.includes('index')) {
+        const correctPath = `${componentsFolder}/${path.basename(filename)}`;
         return {
           id: `drift-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
           timestamp: new Date().toISOString(),
@@ -524,7 +537,8 @@ export class ExecutionMonitor extends EventEmitter {
           message: `Component file might belong in components folder`,
           expected: `${componentsFolder}/`,
           actual: dirName || '(root)',
-          suggestion: `Consider moving to ${componentsFolder}/`,
+          suggestion: `Consider moving to ${correctPath}`,
+          fixInstruction: `NOTE: You created "${filename}" but components typically go in "${componentsFolder}/". Consider moving to "${correctPath}" if this is a reusable component.`,
         };
       }
     }

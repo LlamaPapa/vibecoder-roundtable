@@ -376,6 +376,7 @@ export interface DriftEvent {
   actual?: string;
   suggestion?: string;
   planReference?: string;
+  fixInstruction?: string;
 }
 
 export interface MonitorSession {
