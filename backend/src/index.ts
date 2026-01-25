@@ -12,6 +12,8 @@ import costsRoutes from './routes/costs.js';
 import intentRoutes from './routes/intent.js';
 import configRoutes from './routes/config.js';
 import futurePainRoutes from './routes/futurePain.js';
+import debugRoutes from './routes/debug.js';
+import { debugTraceMiddleware } from './middleware/debugTrace.js';
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -27,6 +29,9 @@ app.use((req: Request, res: Response, next: NextFunction) => {
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 
+// Debug trace middleware - must come before routes
+app.use(debugTraceMiddleware);
+
 // Routes
 app.use('/api/context', contextRoutes);
 app.use('/api/brief', briefRoutes);
@@ -36,6 +41,7 @@ app.use('/api/costs', costsRoutes);
 app.use('/api/intent', intentRoutes);
 app.use('/api/config', configRoutes);
 app.use('/api/future-pain', futurePainRoutes);
+app.use('/api/debug', debugRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {

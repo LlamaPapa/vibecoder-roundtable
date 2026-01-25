@@ -382,3 +382,42 @@ export const MODEL_PRICING: Record<string, { input: number; output: number }> = 
   'gemini-1.5-pro': { input: 1.25, output: 5.00 },
   'gemini-1.5-flash': { input: 0.075, output: 0.30 },
 };
+
+// Debug Store types for UI Debugger
+
+export interface DebugRequestEntry {
+  id: string;
+  timestamp: string;
+  method: string;
+  path: string;
+  status: number;
+  duration: number;
+  traceId: string;
+  sessionId: string;
+}
+
+export interface DebugLogEntry {
+  id: string;
+  timestamp: string;
+  level: 'info' | 'warn' | 'error' | 'debug';
+  message: string;
+  meta?: Record<string, unknown>;
+  traceId: string;
+  sessionId: string;
+}
+
+export interface DebugTraceData {
+  traceId: string;
+  sessionId: string;
+  requests: DebugRequestEntry[];
+  logs: DebugLogEntry[];
+  createdAt: string;
+}
+
+export interface DebugBackendBundle {
+  traceId: string;
+  sessionId: string;
+  requests: DebugRequestEntry[];
+  logs: DebugLogEntry[];
+  capturedAt: string;
+}

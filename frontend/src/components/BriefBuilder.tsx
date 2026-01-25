@@ -14,7 +14,7 @@ export function BriefBuilder({
   onClose,
   loading = false,
 }: BriefBuilderProps) {
-  const [selected, setSelected] = useState<'A' | 'B' | 'C' | null>(null);
+  const [selected, setSelected] = useState<'A' | 'B' | 'C' | null>('A');
 
   const selectedOption = options.find(o => o.id === selected);
 

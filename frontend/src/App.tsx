@@ -9,6 +9,7 @@ import {
   ModeratorGate,
   extractQuestionsFromContent,
   FuturePainPanel,
+  DebuggerPanel,
 } from './components';
 import { BriefBuilder, briefOptionToText } from './components/BriefBuilder';
 import { FastCheckGate } from './components/FastCheckGate';
@@ -590,6 +591,7 @@ function App() {
                 onClick={handleRunFastCheck}
                 disabled={api.loading}
                 className="primary-action-btn"
+                data-testid="run-fast-check-btn"
               >
                 Run Fast Check
               </button>
@@ -714,6 +716,15 @@ function App() {
                 planMarkdown={planText}
                 onRunScan={api.runFuturePainScan}
                 loading={api.loading}
+              />
+            )}
+
+            {/* UI Debugger - shown when plan exists */}
+            {planText && snapshot && (
+              <DebuggerPanel
+                snapshotId={snapshot.snapshotId}
+                planText={planText}
+                onFetchBackendBundle={api.fetchDebugBundle}
               />
             )}
           </section>

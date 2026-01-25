@@ -190,7 +190,7 @@ export function FastCheckGate({
     const readyStatus = questions.length > 0 ? 'ready' : 'incomplete';
 
     return (
-      <div className="fast-check-gate">
+      <div className="fast-check-gate" data-testid="fast-check-gate">
         {/* Summary header with side-by-side model perspectives */}
         {reviews && (
           <div className="moderator-summary-header">
@@ -272,6 +272,7 @@ export function FastCheckGate({
               className="action-btn proceed"
               onClick={handleUseAllDefaults}
               disabled={loading}
+              data-testid="use-defaults-btn"
             >
               Yes, use defaults
             </button>
@@ -282,6 +283,7 @@ export function FastCheckGate({
                 setCurrentIndex(0);
               }}
               disabled={loading}
+              data-testid="review-each-btn"
             >
               Review each
             </button>

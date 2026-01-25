@@ -22,7 +22,15 @@ import type {
   RuntimeConfig,
   FuturePainModelPreset,
   FuturePainResponse,
+  DebugBackendBundle,
 } from '../types';
+import {
+  debugFetch,
+  isCapturing,
+  getActiveTraceId as getRecorderTraceId,
+  startCapture,
+  stopCapture,
+} from '../debug/debugRecorder';
 
 // Alignment result from the /align endpoint
 interface AlignResult {
@@ -54,6 +62,42 @@ function getSessionId(): string {
   return sessionId;
 }
 
+// Generate a trace ID for debug capture
+function generateTraceId(): string {
+  return `trace-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+// Debug trace helpers - exported for use by components
+export function startDebugTrace(snapshotId: string | null = null): string {
+  const traceId = generateTraceId();
+  startCapture(traceId, snapshotId);
+  return traceId;
+}
+
+export function stopDebugTrace(): void {
+  stopCapture();
+}
+
+export function getActiveTraceId(): string | null {
+  return getRecorderTraceId();
+}
+
+// Wrapper around fetch that uses debugFetch when capturing and adds trace headers
+function apiFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  const traceId = getRecorderTraceId();
+  const capturing = isCapturing();
+
+  // Add X-Trace-ID header if capturing
+  if (traceId && capturing) {
+    const headers = new Headers(init?.headers);
+    headers.set('X-Trace-ID', traceId);
+    init = { ...init, headers };
+    return debugFetch(input, init);
+  }
+
+  return fetch(input, init);
+}
+
 export function useApi() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -62,7 +106,7 @@ export function useApi() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`${API_BASE}/context?projectRoot=${encodeURIComponent(projectRoot)}`);
+      const res = await apiFetch(`${API_BASE}/context?projectRoot=${encodeURIComponent(projectRoot)}`);
       if (!res.ok) {
         const data = await res.json();
         throw new Error(data.error || 'Failed to load context');
@@ -80,7 +124,7 @@ export function useApi() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`${API_BASE}/brief/lock`, {
+      const res = await apiFetch(`${API_BASE}/brief/lock`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -108,7 +152,7 @@ export function useApi() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`${API_BASE}/roundtable/generate-briefs`, {
+      const res = await apiFetch(`${API_BASE}/roundtable/generate-briefs`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ context, projectDocs }),
@@ -131,7 +175,7 @@ export function useApi() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`${API_BASE}/roundtable/fast-check`, {
+      const res = await apiFetch(`${API_BASE}/roundtable/fast-check`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ snapshot }),
@@ -153,7 +197,7 @@ export function useApi() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`${API_BASE}/roundtable/run`, {
+      const res = await apiFetch(`${API_BASE}/roundtable/run`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ snapshot }),
@@ -179,7 +223,7 @@ export function useApi() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`${API_BASE}/roundtable/synthesize`, {
+      const res = await apiFetch(`${API_BASE}/roundtable/synthesize`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -216,7 +260,7 @@ export function useApi() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`${API_BASE}/artifacts/save`, {
+      const res = await apiFetch(`${API_BASE}/artifacts/save`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ snapshot, reviews, planText, docUpdatesText }),
@@ -246,7 +290,7 @@ export function useApi() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`${API_BASE}/roundtable/refine`, {
+      const res = await apiFetch(`${API_BASE}/roundtable/refine`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -280,7 +324,7 @@ export function useApi() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`${API_BASE}/roundtable/follow-up`, {
+      const res = await apiFetch(`${API_BASE}/roundtable/follow-up`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ snapshot, review, question }),
@@ -300,7 +344,7 @@ export function useApi() {
 
   const getCosts = useCallback(async (): Promise<SessionCosts | null> => {
     try {
-      const res = await fetch(`${API_BASE}/costs`);
+      const res = await apiFetch(`${API_BASE}/costs`);
       if (!res.ok) {
         return null;
       }
@@ -312,7 +356,7 @@ export function useApi() {
 
   const resetCosts = useCallback(async (): Promise<void> => {
     try {
-      await fetch(`${API_BASE}/costs/reset`, { method: 'POST' });
+      await apiFetch(`${API_BASE}/costs/reset`, { method: 'POST' });
     } catch {
       // Ignore errors
     }
@@ -328,7 +372,7 @@ export function useApi() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`${API_BASE}/roundtable/align`, {
+      const res = await apiFetch(`${API_BASE}/roundtable/align`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -361,7 +405,7 @@ export function useApi() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`${API_BASE}/artifacts/save-alignment`, {
+      const res = await apiFetch(`${API_BASE}/artifacts/save-alignment`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ projectRoot, alignment }),
@@ -389,7 +433,7 @@ export function useApi() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`${API_BASE}/intent/paraphrase`, {
+      const res = await apiFetch(`${API_BASE}/intent/paraphrase`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -418,7 +462,7 @@ export function useApi() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`${API_BASE}/intent/confirm`, {
+      const res = await apiFetch(`${API_BASE}/intent/confirm`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -449,7 +493,7 @@ export function useApi() {
       if (snapshotId) {
         params.append('snapshotId', snapshotId);
       }
-      const res = await fetch(`${API_BASE}/intent/status?${params.toString()}`, {
+      const res = await apiFetch(`${API_BASE}/intent/status?${params.toString()}`, {
         headers: {
           'X-Session-ID': getSessionId(),
         },
@@ -466,7 +510,7 @@ export function useApi() {
   // RUNTIME CONFIG: Get token cap and other config
   const getConfig = useCallback(async (): Promise<RuntimeConfig | null> => {
     try {
-      const res = await fetch(`${API_BASE}/config`);
+      const res = await apiFetch(`${API_BASE}/config`);
       if (!res.ok) {
         return null;
       }
@@ -486,7 +530,7 @@ export function useApi() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`${API_BASE}/future-pain/run`, {
+      const res = await apiFetch(`${API_BASE}/future-pain/run`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -516,6 +560,28 @@ export function useApi() {
     }
   }, []);
 
+  // DEBUG: Fetch backend debug bundle for a trace ID
+  const fetchDebugBundle = useCallback(async (
+    traceId: string
+  ): Promise<DebugBackendBundle | null> => {
+    try {
+      const res = await apiFetch(`${API_BASE}/debug/bundle/${encodeURIComponent(traceId)}`, {
+        headers: {
+          'X-Session-ID': getSessionId(),
+        },
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        console.error('[fetchDebugBundle] Error:', data.error);
+        return null;
+      }
+      return await res.json();
+    } catch (e) {
+      console.error('[fetchDebugBundle] Error:', e);
+      return null;
+    }
+  }, []);
+
   return {
     loading,
     error,
@@ -540,5 +606,7 @@ export function useApi() {
     getConfig,
     // Future Pain Scan
     runFuturePainScan,
+    // Debug bundle
+    fetchDebugBundle,
   };
 }
