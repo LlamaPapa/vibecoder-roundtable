@@ -22,6 +22,9 @@ import type {
   RuntimeConfig,
   FuturePainModelPreset,
   FuturePainResponse,
+  CodebaseAnalysis,
+  PlanValidationResult,
+  ComplexityBudget,
   DebugBackendBundle,
 } from '../types';
 import {
@@ -193,14 +196,17 @@ export function useApi() {
     }
   }, []);
 
-  const runRoundtable = useCallback(async (snapshot: Snapshot): Promise<RoundtableResult | null> => {
+  const runRoundtable = useCallback(async (
+    snapshot: Snapshot,
+    complexityBudget?: ComplexityBudget
+  ): Promise<RoundtableResult | null> => {
     setLoading(true);
     setError(null);
     try {
       const res = await apiFetch(`${API_BASE}/roundtable/run`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ snapshot }),
+        body: JSON.stringify({ snapshot, complexityBudget }),
       });
       if (!res.ok) {
         const data = await res.json();
@@ -560,6 +566,140 @@ export function useApi() {
     }
   }, []);
 
+  // CODEBASE ANALYSIS: Analyze project structure and patterns
+  const analyzeCodebase = useCallback(async (
+    projectRoot: string,
+    forceRefresh?: boolean
+  ): Promise<CodebaseAnalysis | null> => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch(`${API_BASE}/codebase/analyze`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ projectRoot, forceRefresh }),
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || 'Failed to analyze codebase');
+      }
+      return await res.json();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Unknown error');
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  // PLAN VALIDATION: Validate plan against codebase analysis
+  const validatePlan = useCallback(async (
+    planText: string,
+    projectRoot: string,
+    complexityBudget?: ComplexityBudget,
+    useQuickValidation?: boolean
+  ): Promise<PlanValidationResult | null> => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch(`${API_BASE}/roundtable/validate-plan`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ planText, projectRoot, complexityBudget, useQuickValidation }),
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || 'Failed to validate plan');
+      }
+      return await res.json();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Unknown error');
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  // CONTEXT GENERATOR: Generate .claude-context.md file
+  const generateContextFile = useCallback(async (
+    projectRoot: string,
+    options?: {
+      includeExamples?: boolean;
+      includeDriftRules?: boolean;
+      customRules?: string[];
+      forceRefresh?: boolean;
+    }
+  ): Promise<{
+    success: boolean;
+    filePath: string;
+    generatedAt: string;
+    analysis: CodebaseAnalysis;
+  } | null> => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch(`${API_BASE}/context/generate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ projectRoot, ...options }),
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || 'Failed to generate context file');
+      }
+      return await res.json();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Unknown error');
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  // Check if context file exists
+  const checkContextFile = useCallback(async (
+    projectRoot: string
+  ): Promise<{ exists: boolean; filePath: string } | null> => {
+    try {
+      const res = await fetch(`${API_BASE}/context/file-exists?projectRoot=${encodeURIComponent(projectRoot)}`);
+      if (!res.ok) {
+        return null;
+      }
+      return await res.json();
+    } catch {
+      return null;
+    }
+  }, []);
+
+  // EXPORT FOR CLAUDE CODE: Export plan with context file
+  const exportPlanForClaudeCode = useCallback(async (
+    projectRoot: string,
+    planText: string,
+    planTitle?: string
+  ): Promise<{
+    success: boolean;
+    filePath: string;
+    generatedAt: string;
+    message: string;
+  } | null> => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch(`${API_BASE}/context/export`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ projectRoot, planText, planTitle }),
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || 'Failed to export plan for Claude Code');
+      }
+      return await res.json();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Unknown error');
+      return null;
+    } finally {
+      setLoading(false);
   // DEBUG: Fetch backend debug bundle for a trace ID
   const fetchDebugBundle = useCallback(async (
     traceId: string
@@ -606,6 +746,14 @@ export function useApi() {
     getConfig,
     // Future Pain Scan
     runFuturePainScan,
+    // Codebase Analysis & Validation
+    analyzeCodebase,
+    validatePlan,
+    // Context File Generator
+    generateContextFile,
+    checkContextFile,
+    // Export for Claude Code
+    exportPlanForClaudeCode,
     // Debug bundle
     fetchDebugBundle,
   };

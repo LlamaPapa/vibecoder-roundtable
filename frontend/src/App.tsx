@@ -9,8 +9,15 @@ import {
   ModeratorGate,
   extractQuestionsFromContent,
   FuturePainPanel,
+  CodebaseAnalysisPanel,
+  PlanValidationPanel,
+  WatcherPanel,
+  CheckpointPanel,
+  FeedbackPanel,
+  ExecutionDashboard,
   DebuggerPanel,
 } from './components';
+import { DriftMonitorPanel } from './components/DriftMonitorPanel';
 import { BriefBuilder, briefOptionToText } from './components/BriefBuilder';
 import { FastCheckGate } from './components/FastCheckGate';
 import { RefineMenu, RefineDiffDisplay } from './components/RefineMenu';
@@ -36,6 +43,9 @@ import type {
   RefineDiff,
   AlignmentData,
   IntentParaphraseResult,
+  CodebaseAnalysis,
+  PlanValidationResult,
+  ComplexityBudget,
 } from './types';
 import './App.css';
 
@@ -104,6 +114,20 @@ function App() {
 
   // Collapsed review panels
   const [collapsedPanels, setCollapsedPanels] = useState<Record<string, boolean>>({});
+
+  // Codebase analysis state
+  const [codebaseAnalysis, setCodebaseAnalysis] = useState<CodebaseAnalysis | null>(null);
+  const [analyzingCodebase, setAnalyzingCodebase] = useState(false);
+
+  // Plan validation state
+  const [planValidation, setPlanValidation] = useState<PlanValidationResult | null>(null);
+  const [validatingPlan, setValidatingPlan] = useState(false);
+
+  // Export for Claude Code state
+  const [exporting, setExporting] = useState(false);
+
+  // Complexity budget state (default to MVP)
+  const [selectedBudget, setSelectedBudget] = useState<ComplexityBudget>('mvp');
 
   const api = useApi();
 
@@ -262,7 +286,7 @@ function App() {
   const handleEscalateToFull = async () => {
     if (!snapshot) return;
     setStage('full-loop');
-    const result = await api.runRoundtable(snapshot);
+    const result = await api.runRoundtable(snapshot, selectedBudget);
     if (result) {
       setReviews(result);
       setHasFullLoop(true);
@@ -294,7 +318,7 @@ function App() {
     let reviewsToUse = reviews;
     if (!reviewsToUse) {
       setStage('full-loop');
-      const roundtableResult = await api.runRoundtable(snapshot);
+      const roundtableResult = await api.runRoundtable(snapshot, selectedBudget);
       if (!roundtableResult) {
         setStage('review');
         return;
@@ -385,6 +409,17 @@ function App() {
       setSavedArtifacts(result);
       setStage('done');
     }
+  };
+
+  // Export plan + codebase rules to .claude-context.md for Claude Code
+  const handleExportForClaudeCode = async () => {
+    if (!planText || !projectRoot) return;
+    setExporting(true);
+    const result = await api.exportPlanForClaudeCode(projectRoot, planText, 'Implementation Plan');
+    if (result?.success) {
+      alert(`Exported to ${result.filePath}\n\nOpen this project in Claude Code to execute the plan.`);
+    }
+    setExporting(false);
   };
 
   const handleRefine = async (refinementText: string) => {
@@ -493,10 +528,37 @@ function App() {
     setAlignmentData(null);
     setAlignSuggestedBriefs(null);
     setAlignmentDiscussion('');
+    // Reset codebase analysis and validation
+    setCodebaseAnalysis(null);
+    setPlanValidation(null);
+    // Reset budget to default
+    setSelectedBudget('mvp');
   };
 
   const togglePanelCollapse = (panel: string) => {
     setCollapsedPanels(prev => ({ ...prev, [panel]: !prev[panel] }));
+  };
+
+  // Codebase analysis handlers
+  const handleAnalyzeCodebase = async (forceRefresh = false) => {
+    if (!context) return;
+    setAnalyzingCodebase(true);
+    const result = await api.analyzeCodebase(context.projectRoot, forceRefresh);
+    if (result) {
+      setCodebaseAnalysis(result);
+    }
+    setAnalyzingCodebase(false);
+  };
+
+  // Plan validation handler
+  const handleValidatePlan = async (budget: ComplexityBudget, quick: boolean) => {
+    if (!planText || !context) return;
+    setValidatingPlan(true);
+    const result = await api.validatePlan(planText, context.projectRoot, budget, quick);
+    if (result) {
+      setPlanValidation(result);
+    }
+    setValidatingPlan(false);
   };
 
   // Determine if we're in a loading state
@@ -531,6 +593,40 @@ function App() {
               loadedAt={context.loadedAt}
               projectRoot={context.projectRoot}
             />
+          )}
+
+          {context && (
+            <CodebaseAnalysisPanel
+              analysis={codebaseAnalysis}
+              onAnalyze={() => handleAnalyzeCodebase(false)}
+              onRefresh={() => handleAnalyzeCodebase(true)}
+              onGenerateContext={async () => {
+                const result = await api.generateContextFile(context.projectRoot);
+                return result ? { filePath: result.filePath } : null;
+              }}
+              loading={analyzingCodebase}
+              projectRoot={context.projectRoot}
+            />
+          )}
+
+          {/* Complexity Budget Selector */}
+          {context && (
+            <div className="budget-selector">
+              <label htmlFor="budget-select">Complexity Budget:</label>
+              <select
+                id="budget-select"
+                value={selectedBudget}
+                onChange={(e) => setSelectedBudget(e.target.value as ComplexityBudget)}
+                disabled={!!snapshot}
+              >
+                <option value="mvp">MVP - Minimal, ships fast</option>
+                <option value="standard">Standard - Usable daily</option>
+                <option value="production">Production - Full coverage</option>
+              </select>
+              {snapshot && (
+                <span className="budget-locked">Locked for this session</span>
+              )}
+            </div>
           )}
         </section>
 
@@ -679,6 +775,8 @@ function App() {
               refinements={refinements}
               onRefine={stage === 'plan' ? handleRefine : undefined}
               refining={refining}
+              onExportForClaudeCode={handleExportForClaudeCode}
+              exporting={exporting}
             />
 
             {/* Refine Menu */}
@@ -709,6 +807,16 @@ function App() {
               </div>
             )}
 
+            {/* Plan Validation - shown when plan exists */}
+            {planText && context && (
+              <PlanValidationPanel
+                validation={planValidation}
+                onValidate={handleValidatePlan}
+                loading={validatingPlan}
+                hasPlan={!!planText}
+              />
+            )}
+
             {/* Future Pain Scan - shown when plan exists */}
             {planText && snapshot && (
               <FuturePainPanel
@@ -719,6 +827,58 @@ function App() {
               />
             )}
 
+            {/* Drift Monitor - shown when plan exists */}
+            {planText && context && (
+              <DriftMonitorPanel
+                projectRoot={context.projectRoot}
+                planText={planText}
+                onDriftDetected={(event) => {
+                  console.log('Drift detected:', event);
+                }}
+              />
+            )}
+
+            {/* Unified Execution Dashboard - integrated watcher/checkpoint/feedback */}
+            {planText && context && (
+              <ExecutionDashboard
+                projectRoot={context.projectRoot}
+                planText={planText}
+                planTitle={snapshot?.briefText?.slice(0, 50) || 'Execution'}
+                plannedFiles={[]}
+              />
+            )}
+
+            {/* Execution History & Insights */}
+            {planText && context && (
+              <FeedbackPanel
+                projectRoot={context.projectRoot}
+              />
+            )}
+
+            {/* Individual panels (alternative views) */}
+            {planText && context && (
+              <details className="execution-details">
+                <summary>Individual Execution Panels</summary>
+
+                {/* Real-Time File Watcher */}
+                <WatcherPanel
+                  projectRoot={context.projectRoot}
+                  planText={planText}
+                  onDriftDetected={(event) => {
+                    console.log('Real-time drift:', event);
+                  }}
+                />
+
+                {/* Checkpoint Execution */}
+                <CheckpointPanel
+                  projectRoot={context.projectRoot}
+                  planText={planText}
+                  onPhaseChange={(phase) => {
+                    console.log('Phase changed:', phase);
+                  }}
+                />
+              </details>
+            )}
             {/* UI Debugger - shown when plan exists */}
             {planText && snapshot && (
               <DebuggerPanel

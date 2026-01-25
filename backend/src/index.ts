@@ -12,6 +12,13 @@ import costsRoutes from './routes/costs.js';
 import intentRoutes from './routes/intent.js';
 import configRoutes from './routes/config.js';
 import futurePainRoutes from './routes/futurePain.js';
+import codebaseRoutes from './routes/codebase.js';
+import monitorRoutes from './routes/monitor.js';
+import watcherRoutes from './routes/watcher.js';
+import checkpointRoutes from './routes/checkpoint.js';
+import gitRoutes from './routes/git.js';
+import feedbackRoutes from './routes/feedback.js';
+import orchestratorRoutes from './routes/orchestrator.js';
 import debugRoutes from './routes/debug.js';
 import { debugTraceMiddleware } from './middleware/debugTrace.js';
 
@@ -41,6 +48,13 @@ app.use('/api/costs', costsRoutes);
 app.use('/api/intent', intentRoutes);
 app.use('/api/config', configRoutes);
 app.use('/api/future-pain', futurePainRoutes);
+app.use('/api/codebase', codebaseRoutes);
+app.use('/api/monitor', monitorRoutes);
+app.use('/api/watcher', watcherRoutes);
+app.use('/api/checkpoint', checkpointRoutes);
+app.use('/api/git', gitRoutes);
+app.use('/api/feedback', feedbackRoutes);
+app.use('/api/orchestrator', orchestratorRoutes);
 app.use('/api/debug', debugRoutes);
 
 // Health check

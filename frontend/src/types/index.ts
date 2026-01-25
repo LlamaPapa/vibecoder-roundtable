@@ -286,6 +286,129 @@ export interface FuturePainResponse {
   flags: FuturePainFlags;
 }
 
+// Codebase Analysis types
+export interface NamingPatterns {
+  files: string;
+  folders: string;
+  components: string;
+  functions: string;
+}
+
+export interface CodebaseAnalysis {
+  projectRoot: string;
+  analyzedAt: string;
+  fileCount: number;
+  folderStructure: string[];
+  existingFiles: string[];
+  namingPatterns: NamingPatterns;
+  techStack: string[];
+  existingServices: string[];
+  existingComponents: string[];
+  existingUtils: string[];
+  codeStyle: string;
+  usesClasses: boolean;
+  usesFunctions: boolean;
+  hasTests: boolean;
+  hasTypes: boolean;
+  warnings: string[];
+  // Stability metadata
+  partial: boolean;
+  partialReason?: string;
+  analysisTimeMs: number;
+  scannedDepth: number;
+  // Cache metadata
+  fromCache?: boolean;
+  cacheAge?: number;
+}
+
+// Complexity Budget types
+export type ComplexityBudget = 'mvp' | 'standard' | 'production';
+
+export interface ComplexityConstraints {
+  budget: ComplexityBudget;
+  allowed: string[];
+  notAllowed: string[];
+  description: string;
+}
+
+// Plan Validation types
+export interface ValidationIssue {
+  type: 'drift' | 'overbuilding' | 'naming' | 'existence' | 'convention';
+  severity: 'error' | 'warning' | 'info';
+  message: string;
+  suggestion?: string;
+  lineReference?: string;
+}
+
+export interface PlanValidationResult {
+  valid: boolean;
+  issues: ValidationIssue[];
+  driftRisks: string[];
+  overbuildingWarnings: string[];
+  namingIssues: string[];
+  existenceConflicts: string[];
+  suggestions: string[];
+  validatedAt: string;
+  codebaseAnalysis?: CodebaseAnalysis;
+  complexityBudget?: ComplexityBudget;
+  displayText?: string;
+}
+
+// Execution Monitor types
+export type DriftSeverity = 'critical' | 'warning' | 'info';
+export type DriftType =
+  | 'naming_violation'
+  | 'wrong_location'
+  | 'resource_exists'
+  | 'scope_creep'
+  | 'convention_mismatch'
+  | 'unexpected_delete'
+  | 'plan_deviation';
+
+export interface DriftEvent {
+  id: string;
+  timestamp: string;
+  type: DriftType;
+  severity: DriftSeverity;
+  filePath: string;
+  message: string;
+  expected?: string;
+  actual?: string;
+  suggestion?: string;
+  planReference?: string;
+  fixInstruction?: string;
+}
+
+export interface MonitorSession {
+  sessionId: string;
+  projectRoot: string;
+  startedAt: string;
+  status: 'active' | 'paused' | 'stopped';
+  driftEvents: DriftEvent[];
+  filesCreated: string[];
+  filesModified: string[];
+  filesDeleted: string[];
+}
+
+export interface MonitorStatus {
+  active: boolean;
+  session?: {
+    sessionId: string;
+    projectRoot: string;
+    startedAt: string;
+    status: string;
+    filesCreated: number;
+    filesModified: number;
+    filesDeleted: number;
+    driftCount: number;
+  };
+  summary?: {
+    total: number;
+    critical: number;
+    warnings: number;
+    info: number;
+    byType: Record<DriftType, number>;
+  };
 // UI Debugger types
 
 export interface DebugUIEvent {

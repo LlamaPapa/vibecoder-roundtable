@@ -365,6 +365,98 @@ export interface FuturePainResponse {
   flags: FuturePainFlags;
 }
 
+// Complexity Budget types for MVP-focused planning
+export type ComplexityBudget = 'mvp' | 'standard' | 'production';
+
+export interface ComplexityConstraints {
+  budget: ComplexityBudget;
+  allowed: string[];
+  notAllowed: string[];
+  description: string;
+}
+
+export const COMPLEXITY_BUDGETS: Record<ComplexityBudget, ComplexityConstraints> = {
+  mvp: {
+    budget: 'mvp',
+    description: 'Minimal viable - ships fast, works, nothing more',
+    allowed: [
+      'Happy path implementation only',
+      'Basic error handling (try/catch, dont crash)',
+      'Console.log for debugging',
+      'Hardcoded config values',
+      'Simple validation on inputs',
+      'Inline styles if faster',
+    ],
+    notAllowed: [
+      'Abstraction layers',
+      'Dependency injection',
+      'Comprehensive error handling',
+      'Logging frameworks',
+      'Feature flags',
+      'Future-proofing code',
+      'Creating new patterns (use existing)',
+      'Unit tests (unless critical path)',
+      'Documentation beyond inline comments',
+      'Performance optimization',
+    ],
+  },
+  standard: {
+    budget: 'standard',
+    description: 'Production-lite - usable daily, reasonable defaults',
+    allowed: [
+      'Full happy path + common error cases',
+      'Structured error handling',
+      'Basic logging',
+      'Environment-based config',
+      'Input validation',
+      'Basic tests for critical paths',
+    ],
+    notAllowed: [
+      'Over-abstraction',
+      'Premature optimization',
+      'Comprehensive test coverage',
+      'Advanced caching',
+      'Complex state management',
+    ],
+  },
+  production: {
+    budget: 'production',
+    description: 'Production-ready - handles edge cases, monitored, tested',
+    allowed: [
+      'Comprehensive error handling',
+      'Full test coverage',
+      'Logging and monitoring',
+      'Performance optimization',
+      'Security hardening',
+      'Documentation',
+    ],
+    notAllowed: [
+      'Unnecessary complexity',
+      'Premature optimization without data',
+    ],
+  },
+};
+
+// Plan Validation types
+export interface ValidationIssue {
+  type: 'drift' | 'overbuilding' | 'naming' | 'existence' | 'convention';
+  severity: 'error' | 'warning' | 'info';
+  message: string;
+  suggestion?: string;
+  lineReference?: string;
+}
+
+export interface PlanValidationResult {
+  valid: boolean;
+  issues: ValidationIssue[];
+  driftRisks: string[];
+  overbuildingWarnings: string[];
+  namingIssues: string[];
+  existenceConflicts: string[];
+  suggestions: string[];
+  validatedAt: string;
+}
+
 // Pricing per 1M tokens (as of Jan 2025)
 export const MODEL_PRICING: Record<string, { input: number; output: number }> = {
   // OpenAI
