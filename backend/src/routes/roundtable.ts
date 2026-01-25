@@ -6,7 +6,7 @@ import { getRoleModel, getModelDisplayName } from '../config/models.js';
 import { requireConfirmedIntent } from '../middleware/requireConfirmedIntent.js';
 import { enforceTokenHardCap } from '../middleware/enforceTokenHardCap.js';
 import { Snapshot, RoundtableResult, RoundtableReview, SynthesisResult, FastCheckResult, RefinementEntry, FollowUpResponse, ModeratorQuestion, BriefOption, FastCheckQuestion, RefineMode, RefineDiff, AlignClarifyingQuestion, AlignResult, AlignmentData, ComplexityBudget, COMPLEXITY_BUDGETS, PlanValidationResult } from '../types/index.js';
-import { analyzeCodebase, formatAnalysisForPrompt, CodebaseAnalysis } from '../services/codebaseAnalyzer.js';
+import { analyzeCodebase, formatAnalysisForPrompt, CodebaseAnalysis, clearCache, getCacheStats } from '../services/codebaseAnalyzer.js';
 import { validatePlan, quickValidatePlan, formatValidationForDisplay } from '../services/planValidator.js';
 
 const router = Router();
@@ -591,9 +591,11 @@ CRITICAL RULES:
 
 // Full Roundtable endpoint - 3 models in parallel
 router.post('/run', async (req: Request, res: Response) => {
-  const { snapshot, complexityBudget } = req.body as {
+  const { snapshot, complexityBudget, skipAnalysis, forceRefresh } = req.body as {
     snapshot: Snapshot;
     complexityBudget?: ComplexityBudget;
+    skipAnalysis?: boolean;     // Skip codebase analysis entirely (faster)
+    forceRefresh?: boolean;     // Force fresh analysis, ignore cache
   };
 
   if (!snapshot || !snapshot.snapshotId) {
@@ -604,13 +606,18 @@ router.post('/run', async (req: Request, res: Response) => {
   const budget = complexityBudget || 'mvp';
   const docsContent = buildDocsContent(snapshot);
 
-  // Auto-analyze codebase before running reviewers
+  // Auto-analyze codebase before running reviewers (unless skipAnalysis is true)
   let codebaseAnalysis: CodebaseAnalysis | null = null;
-  try {
-    codebaseAnalysis = await analyzeCodebase(snapshot.projectRoot);
-  } catch (err) {
-    // Continue without codebase analysis if it fails
-    console.warn('Codebase analysis failed, continuing without it:', err);
+  if (!skipAnalysis) {
+    try {
+      codebaseAnalysis = await analyzeCodebase(snapshot.projectRoot, {
+        forceRefresh: forceRefresh ?? false,
+        useCache: !forceRefresh,
+      });
+    } catch (err) {
+      // Continue without codebase analysis if it fails
+      console.warn('Codebase analysis failed, continuing without it:', err);
+    }
   }
 
   // Build context info for prompts
@@ -696,11 +703,15 @@ ${docsContent}`;
       meta: {
         complexityBudget: budget,
         codebaseAnalyzed: !!codebaseAnalysis,
+        analysisSkipped: skipAnalysis ?? false,
         codebaseAnalysis: codebaseAnalysis ? {
           fileCount: codebaseAnalysis.fileCount,
           techStack: codebaseAnalysis.techStack,
           existingServices: codebaseAnalysis.existingServices,
           namingPatterns: codebaseAnalysis.namingPatterns,
+          fromCache: codebaseAnalysis.fromCache ?? false,
+          partial: codebaseAnalysis.partial,
+          analysisTimeMs: codebaseAnalysis.analysisTimeMs,
         } : null,
       },
     });
@@ -1131,11 +1142,12 @@ Provide a focused response to this specific question.`;
 
 // Plan Validator endpoint - validates plan against codebase analysis
 router.post('/validate-plan', async (req: Request, res: Response) => {
-  const { planText, projectRoot, complexityBudget, useQuickValidation } = req.body as {
+  const { planText, projectRoot, complexityBudget, useQuickValidation, forceRefresh } = req.body as {
     planText: string;
     projectRoot: string;
     complexityBudget?: ComplexityBudget;
     useQuickValidation?: boolean;
+    forceRefresh?: boolean;     // Force fresh analysis, ignore cache
   };
 
   if (!planText || !projectRoot) {
@@ -1144,8 +1156,11 @@ router.post('/validate-plan', async (req: Request, res: Response) => {
   }
 
   try {
-    // First, analyze the codebase
-    const codebaseAnalysis = await analyzeCodebase(projectRoot);
+    // First, analyze the codebase (with cache support)
+    const codebaseAnalysis = await analyzeCodebase(projectRoot, {
+      forceRefresh: forceRefresh ?? false,
+      useCache: !forceRefresh,
+    });
     const budget = complexityBudget || 'mvp';
 
     let result: PlanValidationResult;
@@ -1172,6 +1187,20 @@ router.post('/validate-plan', async (req: Request, res: Response) => {
 // Get complexity budget options (for frontend)
 router.get('/complexity-budgets', (req: Request, res: Response) => {
   res.json(COMPLEXITY_BUDGETS);
+});
+
+// Cache management endpoint - useful for debugging and manual control
+router.get('/cache-stats', (req: Request, res: Response) => {
+  res.json(getCacheStats());
+});
+
+router.post('/clear-cache', (req: Request, res: Response) => {
+  const { projectRoot } = req.body as { projectRoot?: string };
+  clearCache(projectRoot);
+  res.json({
+    cleared: true,
+    projectRoot: projectRoot || 'all',
+  });
 });
 
 export default router;

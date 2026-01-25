@@ -56,9 +56,22 @@ export function CodebaseAnalysisPanel({
 
       {analysis && (
         <div className="analysis-content">
-          {analysis.fromCache && (
-            <div className="cache-badge">From cache</div>
-          )}
+          {/* Status badges */}
+          <div className="status-badges">
+            {analysis.fromCache && (
+              <div className="status-badge cache-badge">
+                Cached {analysis.cacheAge ? `(${Math.round(analysis.cacheAge / 1000)}s ago)` : ''}
+              </div>
+            )}
+            {analysis.partial && (
+              <div className="status-badge partial-badge" title={analysis.partialReason}>
+                Partial Analysis
+              </div>
+            )}
+            <div className="status-badge timing-badge">
+              {analysis.analysisTimeMs}ms
+            </div>
+          </div>
 
           <div className="analysis-section">
             <h5>Project Overview</h5>
@@ -66,6 +79,10 @@ export function CodebaseAnalysisPanel({
               <div className="analysis-item">
                 <span className="label">Files:</span>
                 <span className="value">{analysis.fileCount}</span>
+              </div>
+              <div className="analysis-item">
+                <span className="label">Depth:</span>
+                <span className="value">{analysis.scannedDepth} levels</span>
               </div>
               <div className="analysis-item">
                 <span className="label">Has Types:</span>

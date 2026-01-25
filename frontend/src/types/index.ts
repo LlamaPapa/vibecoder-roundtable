@@ -311,7 +311,14 @@ export interface CodebaseAnalysis {
   hasTests: boolean;
   hasTypes: boolean;
   warnings: string[];
+  // Stability metadata
+  partial: boolean;
+  partialReason?: string;
+  analysisTimeMs: number;
+  scannedDepth: number;
+  // Cache metadata
   fromCache?: boolean;
+  cacheAge?: number;
 }
 
 // Complexity Budget types
