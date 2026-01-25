@@ -9,3 +9,4 @@ export { ModeratorGate, extractQuestionsFromContent } from './ModeratorGate';
 export { FuturePainPanel } from './FuturePainPanel';
 export { CodebaseAnalysisPanel } from './CodebaseAnalysisPanel';
 export { PlanValidationPanel } from './PlanValidationPanel';
+export { WatcherPanel } from './WatcherPanel';

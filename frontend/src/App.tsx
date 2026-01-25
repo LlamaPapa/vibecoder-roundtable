@@ -11,6 +11,7 @@ import {
   FuturePainPanel,
   CodebaseAnalysisPanel,
   PlanValidationPanel,
+  WatcherPanel,
 } from './components';
 import { DriftMonitorPanel } from './components/DriftMonitorPanel';
 import { BriefBuilder, briefOptionToText } from './components/BriefBuilder';
@@ -828,6 +829,17 @@ function App() {
                 planText={planText}
                 onDriftDetected={(event) => {
                   console.log('Drift detected:', event);
+                }}
+              />
+            )}
+
+            {/* Real-Time File Watcher - watch files during execution */}
+            {planText && context && (
+              <WatcherPanel
+                projectRoot={context.projectRoot}
+                planText={planText}
+                onDriftDetected={(event) => {
+                  console.log('Real-time drift:', event);
                 }}
               />
             )}
