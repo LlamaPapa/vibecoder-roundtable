@@ -11,3 +11,4 @@ export { CodebaseAnalysisPanel } from './CodebaseAnalysisPanel';
 export { PlanValidationPanel } from './PlanValidationPanel';
 export { WatcherPanel } from './WatcherPanel';
 export { CheckpointPanel } from './CheckpointPanel';
+export { FeedbackPanel } from './FeedbackPanel';
