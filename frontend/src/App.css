@@ -4184,3 +4184,38 @@ button:disabled {
   color: #6e7681;
   font-family: monospace;
 }
+
+/* ========================================
+   Execution Details Collapsible
+   ======================================== */
+
+.execution-details {
+  margin-top: 1rem;
+  background: #161b22;
+  border: 1px solid #30363d;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.execution-details summary {
+  padding: 0.75rem 1rem;
+  cursor: pointer;
+  color: #8b949e;
+  font-size: 0.85rem;
+  background: #21262d;
+  border-bottom: 1px solid #30363d;
+  user-select: none;
+}
+
+.execution-details summary:hover {
+  background: #30363d;
+  color: #c9d1d9;
+}
+
+.execution-details[open] summary {
+  border-bottom: 1px solid #30363d;
+}
+
+.execution-details > *:not(summary) {
+  margin: 1rem;
+}

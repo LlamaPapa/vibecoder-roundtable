@@ -13,6 +13,8 @@ import {
   PlanValidationPanel,
   WatcherPanel,
   CheckpointPanel,
+  FeedbackPanel,
+  ExecutionDashboard,
 } from './components';
 import { DriftMonitorPanel } from './components/DriftMonitorPanel';
 import { BriefBuilder, briefOptionToText } from './components/BriefBuilder';
@@ -834,26 +836,46 @@ function App() {
               />
             )}
 
-            {/* Real-Time File Watcher - watch files during execution */}
+            {/* Unified Execution Dashboard - integrated watcher/checkpoint/feedback */}
             {planText && context && (
-              <WatcherPanel
+              <ExecutionDashboard
                 projectRoot={context.projectRoot}
                 planText={planText}
-                onDriftDetected={(event) => {
-                  console.log('Real-time drift:', event);
-                }}
+                planTitle={snapshot?.briefText?.slice(0, 50) || 'Execution'}
+                plannedFiles={[]}
               />
             )}
 
-            {/* Checkpoint Execution - phased execution with gates */}
+            {/* Execution History & Insights */}
             {planText && context && (
-              <CheckpointPanel
+              <FeedbackPanel
                 projectRoot={context.projectRoot}
-                planText={planText}
-                onPhaseChange={(phase) => {
-                  console.log('Phase changed:', phase);
-                }}
               />
+            )}
+
+            {/* Individual panels (alternative views) */}
+            {planText && context && (
+              <details className="execution-details">
+                <summary>Individual Execution Panels</summary>
+
+                {/* Real-Time File Watcher */}
+                <WatcherPanel
+                  projectRoot={context.projectRoot}
+                  planText={planText}
+                  onDriftDetected={(event) => {
+                    console.log('Real-time drift:', event);
+                  }}
+                />
+
+                {/* Checkpoint Execution */}
+                <CheckpointPanel
+                  projectRoot={context.projectRoot}
+                  planText={planText}
+                  onPhaseChange={(phase) => {
+                    console.log('Phase changed:', phase);
+                  }}
+                />
+              </details>
             )}
           </section>
         )}
