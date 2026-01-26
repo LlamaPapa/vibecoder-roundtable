@@ -548,3 +548,78 @@ export interface MicroAgentValidationResponse {
   byCategory: Record<string, MicroAgentIssue[]>;
   byFile: Record<string, MicroAgentIssue[]>;
 }
+
+// =============================================================================
+// BATCH RUNNER TYPES
+// =============================================================================
+
+export type PromptStatus = 'pending' | 'running' | 'completed' | 'failed' | 'paused';
+
+export interface QueuedPrompt {
+  id: string;
+  index: number;
+  prompt: string;
+  description?: string;
+  status: PromptStatus;
+  output?: string;
+  error?: string;
+  startedAt?: string;
+  completedAt?: string;
+  validationResult?: BatchValidationGateResult;
+}
+
+export interface PromptQueue {
+  id: string;
+  name: string;
+  projectRoot: string;
+  prompts: QueuedPrompt[];
+  currentIndex: number;
+  status: 'idle' | 'running' | 'paused' | 'completed' | 'failed';
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface BatchValidationGateResult {
+  passed: boolean;
+  errors: number;
+  warnings: number;
+  issues: Array<{
+    severity: 'error' | 'warning';
+    message: string;
+    file?: string;
+  }>;
+}
+
+export interface BatchRunnerConfig {
+  projectRoot: string;
+  validateAfterEach: boolean;
+  stopOnError: boolean;
+  stopOnValidationFailure: boolean;
+  timeoutMs: number;
+}
+
+export interface BatchRunnerState {
+  queue: PromptQueue | null;
+  config: BatchRunnerConfig;
+  isRunning: boolean;
+  isPaused: boolean;
+}
+
+export interface QueueProgress {
+  total: number;
+  completed: number;
+  failed: number;
+  pending: number;
+  running: number;
+  percentComplete: number;
+}
+
+export interface BatchRunnerStatus {
+  claudeAvailable: boolean;
+  claudeVersion: string | null;
+  runnerState: {
+    isRunning: boolean;
+    isPaused: boolean;
+    currentQueueId: string | null;
+  };
+}
