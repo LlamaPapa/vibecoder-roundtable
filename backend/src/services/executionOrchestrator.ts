@@ -403,6 +403,19 @@ class ExecutionOrchestrator extends EventEmitter {
   }
 
   /**
+   * Get execution config (for webhooks/integrations)
+   */
+  getConfig(): { projectRoot: string; planTitle: string; planText: string; plannedFiles: string[] } | null {
+    if (!this.config) return null;
+    return {
+      projectRoot: this.config.projectRoot,
+      planTitle: this.config.planTitle,
+      planText: this.config.planText,
+      plannedFiles: this.config.plannedFiles,
+    };
+  }
+
+  /**
    * Get execution summary for feedback
    */
   getSummary(): {

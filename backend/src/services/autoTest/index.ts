@@ -135,3 +135,26 @@ export type {
   PerformanceMetrics,
   BrowserCapture,
 } from './browserCapture.js';
+
+// Documentation Reader
+export {
+  findDocFiles,
+  readProjectDocs,
+  findRelatedCodeFiles,
+} from './docReader.js';
+export type {
+  DocFile,
+  ImplementedFeature,
+  ProjectDocs,
+} from './docReader.js';
+
+// Documentation Creator
+export {
+  createImplementationReport,
+  saveReport as saveImplementationReport,
+} from './docCreator.js';
+export type {
+  TestableItem,
+  ImplementationReport,
+  CreateReportInput,
+} from './docCreator.js';

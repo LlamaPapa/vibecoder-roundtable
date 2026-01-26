@@ -744,4 +744,138 @@ router.get('/events', (req: Request, res: Response) => {
   });
 });
 
+// =============================================================================
+// DOCUMENTATION ENDPOINTS - Read docs, create implementation reports
+// =============================================================================
+
+/**
+ * Read all documentation from a project
+ */
+router.get('/docs', async (req: Request, res: Response) => {
+  try {
+    const { projectRoot } = req.query;
+
+    if (!projectRoot || typeof projectRoot !== 'string') {
+      return res.status(400).json({ error: 'projectRoot query param required' });
+    }
+
+    const { readProjectDocs } = await import('../services/autoTest/docReader.js');
+    const docs = await readProjectDocs(projectRoot);
+
+    res.json(docs);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unknown error';
+    res.status(500).json({ error: message });
+  }
+});
+
+/**
+ * Create implementation report with test plan
+ *
+ * This is the main endpoint for the doc reader + creator workflow.
+ * Returns: what was implemented + what to test
+ */
+router.post('/implementation-report', async (req: Request, res: Response) => {
+  try {
+    const { projectRoot, filesCreated, filesModified, plan, baseUrl, outputPath } = req.body;
+
+    if (!projectRoot) {
+      return res.status(400).json({ error: 'projectRoot is required' });
+    }
+
+    const { createImplementationReport, saveReport } = await import('../services/autoTest/docCreator.js');
+
+    const report = await createImplementationReport({
+      projectRoot,
+      filesCreated,
+      filesModified,
+      plan,
+      baseUrl,
+    });
+
+    // Save to file if outputPath provided
+    if (outputPath) {
+      saveReport(report, outputPath);
+    }
+
+    res.json({
+      report,
+      saved: !!outputPath,
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unknown error';
+    res.status(500).json({ error: message });
+  }
+});
+
+/**
+ * Full verification flow: read docs → create report → generate spec → run tests
+ *
+ * This is the "one button" endpoint that does everything.
+ */
+router.post('/full-verify', async (req: Request, res: Response) => {
+  try {
+    const {
+      projectRoot,
+      filesCreated,
+      filesModified,
+      plan,
+      baseUrl,
+      skipTests,
+    } = req.body;
+
+    if (!projectRoot || !baseUrl) {
+      return res.status(400).json({ error: 'projectRoot and baseUrl are required' });
+    }
+
+    // Step 1: Create implementation report
+    const { createImplementationReport } = await import('../services/autoTest/docCreator.js');
+    const report = await createImplementationReport({
+      projectRoot,
+      filesCreated,
+      filesModified,
+      plan,
+      baseUrl,
+    });
+
+    // Step 2: Generate test spec
+    const { generateTestSpec } = await import('../services/autoTest/testSpecGenerator.js');
+    const spec = await generateTestSpec({
+      brief: report.summary,
+      mustHave: report.mustHave || [],
+      mustNot: report.mustNot || [],
+      doneLooksLike: plan?.doneLooksLike || 'Feature works correctly',
+      filesCreated: filesCreated || [],
+      filesModified: filesModified || [],
+      baseUrl,
+      projectRoot,
+    });
+
+    // Step 3: Run verification (unless skipped)
+    let verifyResult = null;
+    if (!skipTests) {
+      const verifyResponse = await verify({
+        projectRoot,
+        moduleName: plan?.brief || 'Implementation',
+        moduleDescription: report.summary,
+        filesCreated,
+        filesModified,
+        plan,
+        baseUrl,
+      });
+      verifyResult = verifyResponse;
+    }
+
+    res.json({
+      implementationReport: report,
+      testSpec: spec,
+      verification: verifyResult,
+      status: verifyResult?.success ? 'pass' : skipTests ? 'skipped' : 'fail',
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unknown error';
+    res.status(500).json({ error: message });
+  }
+});
+
 export default router;

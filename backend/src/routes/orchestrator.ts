@@ -23,6 +23,59 @@ const router = Router();
 // Store SSE clients
 const clients: Set<Response> = new Set();
 
+// UI Debugger webhook URL (can be overridden via env)
+const UI_DEBUGGER_URL = process.env.UI_DEBUGGER_URL || 'http://localhost:3002';
+
+/**
+ * Call UI Debugger webhook when execution completes
+ */
+async function notifyUIDebugger(event: OrchestratorEvent): Promise<void> {
+  if (event.type !== 'execution_complete') return;
+
+  const state = executionOrchestrator.getState();
+  const config = executionOrchestrator.getConfig();
+
+  if (!state || !config) return;
+
+  // Get files that were created/modified during execution
+  const filesCreated = state.fileChanges
+    .filter(f => f.type === 'created')
+    .map(f => f.path);
+  const filesModified = state.fileChanges
+    .filter(f => f.type === 'modified')
+    .map(f => f.path);
+
+  const payload = {
+    projectRoot: config.projectRoot,
+    plan: {
+      brief: config.planTitle,
+      intentText: config.planText,
+    },
+    filesCreated,
+    filesModified,
+    sessionId: state.sessionId,
+    commitHash: 'HEAD', // Could be enhanced to get actual commit
+  };
+
+  try {
+    const response = await fetch(`${UI_DEBUGGER_URL}/api/hook/implementation`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+
+    if (response.ok) {
+      const result = await response.json();
+      console.log('[Orchestrator] UI Debugger notified:', result.verification || 'pending');
+    } else {
+      console.warn('[Orchestrator] UI Debugger returned:', response.status);
+    }
+  } catch (error) {
+    // Don't fail execution if UI debugger is unavailable
+    console.warn('[Orchestrator] Could not reach UI Debugger:', error instanceof Error ? error.message : error);
+  }
+}
+
 // Forward orchestrator events to SSE clients
 executionOrchestrator.on('event', (event: OrchestratorEvent) => {
   const data = `data: ${JSON.stringify(event)}\n\n`;
@@ -33,6 +86,11 @@ executionOrchestrator.on('event', (event: OrchestratorEvent) => {
       clients.delete(client);
     }
   });
+
+  // Notify UI Debugger on execution complete (fire and forget)
+  if (event.type === 'execution_complete') {
+    notifyUIDebugger(event).catch(() => {});
+  }
 });
 
 /**
