@@ -9,12 +9,12 @@
  * This ensures prompts are always grounded in reality, not assumptions.
  */
 
-import { chatCompletionWithUsage } from '../../providers/openai.js';
+import { messageCompletionWithUsage } from '../../providers/anthropic.js';
 import { trackApiCall } from '../costTracker.js';
 import { analyzeCodebase } from '../codebaseAnalyzer.js';
 import { Module, ModulePlan, Project, CodebaseSnapshot } from './types.js';
 
-const MODEL = 'gpt-5-mini';
+const MODEL = 'opus-4.5';
 
 /**
  * Get a snapshot of the current codebase state
@@ -81,7 +81,7 @@ ${codebaseSnapshot.structure}
 Generate a prompt for Claude Code to build the "${module.name}" module. The prompt should be specific, actionable, and reference the existing codebase.`;
 
   try {
-    const response = await chatCompletionWithUsage(systemPrompt, userPrompt, MODEL);
+    const response = await messageCompletionWithUsage(systemPrompt, userPrompt, MODEL);
     trackApiCall(response, 'adaptive-loop/generate-prompt');
 
     const prompt = response.content.trim();
@@ -183,7 +183,7 @@ ${issueList}
 Generate a prompt for Claude Code to fix these issues.`;
 
   try {
-    const response = await chatCompletionWithUsage(systemPrompt, userPrompt, MODEL);
+    const response = await messageCompletionWithUsage(systemPrompt, userPrompt, MODEL);
     trackApiCall(response, 'adaptive-loop/generate-fix-prompt');
 
     return response.content.trim();

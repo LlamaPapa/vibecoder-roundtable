@@ -12,7 +12,7 @@
  */
 
 import { MicroAgent, MicroAgentIssue, ValidationContext } from '../types.js';
-import { chatCompletionWithUsage } from '../../../providers/openai.js';
+import { messageCompletionWithUsage } from '../../../providers/anthropic.js';
 import { trackApiCall } from '../../costTracker.js';
 
 // Patterns that indicate potential security issues
@@ -203,10 +203,10 @@ async function runAICheck(context: ValidationContext): Promise<MicroAgentIssue[]
   // Build context for AI
   const analysisPrompt = buildSecurityPrompt(plan, brief);
 
-  const response = await chatCompletionWithUsage(
+  const response = await messageCompletionWithUsage(
     CHECKER_PROMPT + '\n\nRespond with JSON only.',
     analysisPrompt,
-    'gpt-5-mini'
+    'opus-4.5'
   );
 
   trackApiCall(response, 'micro-agent/security-checker');

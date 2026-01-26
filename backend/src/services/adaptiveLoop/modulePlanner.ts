@@ -7,11 +7,11 @@
  */
 
 import { v4 as uuidv4 } from 'uuid';
-import { chatCompletionWithUsage } from '../../providers/openai.js';
+import { messageCompletionWithUsage } from '../../providers/anthropic.js';
 import { trackApiCall } from '../costTracker.js';
 import { IdeaInput, Module, ModuleBreakdown, Project } from './types.js';
 
-const MODEL = 'gpt-5-mini';
+const MODEL = 'opus-4.5';
 
 /**
  * Break an idea into modules
@@ -51,7 +51,7 @@ PROJECT ROOT: ${projectRoot}
 Break this into buildable modules. Start with foundational pieces (database, config) before things that depend on them (API, UI).`;
 
   try {
-    const response = await chatCompletionWithUsage(systemPrompt, userPrompt, MODEL);
+    const response = await messageCompletionWithUsage(systemPrompt, userPrompt, MODEL);
     trackApiCall(response, 'adaptive-loop/module-planner');
 
     // Parse the response
@@ -160,7 +160,7 @@ ${remainingSummary}
 Review these remaining modules. Do they still make sense given what was actually built?`;
 
   try {
-    const response = await chatCompletionWithUsage(systemPrompt, userPrompt, MODEL);
+    const response = await messageCompletionWithUsage(systemPrompt, userPrompt, MODEL);
     trackApiCall(response, 'adaptive-loop/reevaluate-modules');
 
     const content = response.content;

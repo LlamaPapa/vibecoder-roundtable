@@ -11,7 +11,7 @@
 
 import { EventEmitter } from 'events';
 import { v4 as uuidv4 } from 'uuid';
-import { chatCompletionWithUsage } from '../../providers/openai.js';
+import { messageCompletionWithUsage, thinkingCompletionWithUsage } from '../../providers/anthropic.js';
 import { trackApiCall } from '../costTracker.js';
 import { executePrompt } from '../batchRunner/claudeExecutor.js';
 import {
@@ -28,7 +28,8 @@ import {
   DebugAgentConfig,
 } from './types.js';
 
-const MODEL = 'gpt-5-mini';
+// Use Claude Opus 4.5 for best debugging quality
+const MODEL = 'opus-4.5';
 
 // Default configuration
 const DEFAULT_CONFIG: DebugAgentConfig = {
@@ -330,8 +331,14 @@ ${task.failure.rawOutput ? `RAW OUTPUT:\n${task.failure.rawOutput.slice(0, 2000)
 Analyze this failure and provide hypotheses.`;
 
   try {
-    const response = await chatCompletionWithUsage(systemPrompt, userPrompt, MODEL);
+    // Use extended thinking for complex debugging analysis
+    const response = await thinkingCompletionWithUsage(systemPrompt, userPrompt, MODEL, 8000);
     trackApiCall(response, 'debug-agent/analyze');
+
+    // Log thinking for debugging visibility
+    if (response.thinking) {
+      console.log('[DebugAgent] Thinking:', response.thinking.slice(0, 500) + '...');
+    }
 
     const jsonMatch = response.content.match(/\{[\s\S]*\}/);
     if (!jsonMatch) {
@@ -433,7 +440,7 @@ ${hypothesis.affectedFiles?.length ? `AFFECTED FILES: ${hypothesis.affectedFiles
 Generate a Claude Code prompt to fix this.`;
 
   try {
-    const response = await chatCompletionWithUsage(systemPrompt, userPrompt, MODEL);
+    const response = await messageCompletionWithUsage(systemPrompt, userPrompt, MODEL);
     trackApiCall(response, 'debug-agent/generate-prompt');
     return response.content.trim();
   } catch {

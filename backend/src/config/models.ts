@@ -87,39 +87,39 @@ export interface RoleConfig {
 
 export const ROLE_MODELS: Record<string, RoleConfig> = {
   architect: {
-    default: process.env.OPENAI_MODEL_ARCHITECT || 'gpt-5.2',
-    fallback: 'gpt-5-mini',
+    default: process.env.ANTHROPIC_MODEL_ARCHITECT || 'claude-opus-4-5-20251101',
+    fallback: 'claude-sonnet-4-20250514',
   },
   implementer: {
-    default: process.env.ANTHROPIC_MODEL_IMPLEMENTER || 'claude-sonnet-4-20250514',
+    default: process.env.ANTHROPIC_MODEL_IMPLEMENTER || 'claude-opus-4-5-20251101',
     escalation: 'claude-opus-4-5-20251101',
   },
   skeptic: {
-    default: process.env.OPENAI_MODEL_SKEPTIC || 'gpt-5-mini',
-    fallback: process.env.GEMINI_MODEL_SKEPTIC || 'gemini-2.5-flash',
+    default: process.env.ANTHROPIC_MODEL_SKEPTIC || 'claude-opus-4-5-20251101',
+    fallback: 'claude-sonnet-4-20250514',
   },
   synthesizer: {
-    default: process.env.OPENAI_MODEL_SYNTHESIZER || 'gpt-5.2',
-    escalation: 'gpt-5.2-pro', // "ship mode"
+    default: process.env.ANTHROPIC_MODEL_SYNTHESIZER || 'claude-opus-4-5-20251101',
+    escalation: 'claude-opus-4-5-20251101',
   },
   fastCheck: {
-    default: 'gpt-5-mini',
+    default: 'claude-opus-4-5-20251101',
   },
   moderator: {
-    default: 'gpt-5.2',
+    default: 'claude-opus-4-5-20251101',
   },
   // Future Pain Scan roles
   riskAnalyst: {
-    default: 'gpt-5-mini',
-    escalation: 'gpt-5.2',
+    default: 'claude-opus-4-5-20251101',
+    escalation: 'claude-opus-4-5-20251101',
   },
   pragmatist: {
-    default: 'claude-sonnet-4-20250514',
+    default: 'claude-opus-4-5-20251101',
     escalation: 'claude-opus-4-5-20251101',
   },
   futurePainSynthesizer: {
-    default: 'gpt-5-mini',
-    escalation: 'gpt-5.2',
+    default: 'claude-opus-4-5-20251101',
+    escalation: 'claude-opus-4-5-20251101',
   },
 };
 

@@ -9,7 +9,7 @@ import { EventEmitter } from 'events';
 import { v4 as uuidv4 } from 'uuid';
 import * as fs from 'fs/promises';
 import * as path from 'path';
-import { chatCompletionWithUsage } from '../../providers/openai.js';
+import { messageCompletionWithUsage } from '../../providers/anthropic.js';
 import { trackApiCall } from '../costTracker.js';
 import {
   UserJourney,
@@ -23,7 +23,7 @@ import {
   IntegrationTestStatus,
 } from './types.js';
 
-const MODEL = 'gpt-5-mini';
+const MODEL = 'opus-4.5';
 
 // Default configuration
 const DEFAULT_CONFIG: IntegrationTestConfig = {
@@ -95,7 +95,7 @@ ${pages.join(', ')}
 Generate comprehensive E2E test journeys.`;
 
   try {
-    const response = await chatCompletionWithUsage(systemPrompt, userPrompt, MODEL);
+    const response = await messageCompletionWithUsage(systemPrompt, userPrompt, MODEL);
     trackApiCall(response, 'integration-test/generate-journeys');
 
     const jsonMatch = response.content.match(/\{[\s\S]*\}/);

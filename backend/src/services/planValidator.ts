@@ -10,7 +10,7 @@
  * This replaces manual ChatGPT validation with automated checks.
  */
 
-import { chatCompletionWithUsage } from '../providers/openai.js';
+import { messageCompletionWithUsage } from '../providers/anthropic.js';
 import { trackApiCall } from './costTracker.js';
 import { getRoleModel } from '../config/models.js';
 import { CodebaseAnalysis, formatAnalysisForPrompt } from './codebaseAnalyzer.js';
@@ -114,7 +114,7 @@ Validate this plan and output JSON.`;
 
   try {
     const model = getRoleModel('fastCheck'); // Use cheap model for validation
-    const apiResult = await chatCompletionWithUsage(VALIDATOR_SYSTEM, userPrompt, model);
+    const apiResult = await messageCompletionWithUsage(VALIDATOR_SYSTEM, userPrompt, model);
     trackApiCall(apiResult, '/api/roundtable/validate-plan');
 
     const response = apiResult.content;

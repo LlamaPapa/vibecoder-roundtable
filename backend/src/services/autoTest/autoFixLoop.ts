@@ -11,14 +11,14 @@
 
 import { EventEmitter } from 'events';
 import { v4 as uuidv4 } from 'uuid';
-import { chatCompletionWithUsage } from '../../providers/openai.js';
+import { messageCompletionWithUsage } from '../../providers/anthropic.js';
 import { trackApiCall } from '../costTracker.js';
 import { executePrompt } from '../batchRunner/claudeExecutor.js';
 import { DebugHypothesis } from './types.js';
 import { FlowRunResult, runFlow } from './uiDebuggerRunner.js';
 import { UiDebuggerAnalysis, analyzeUiDebuggerResult } from './debugFeeder.js';
 
-const MODEL = 'gpt-5-mini';
+const MODEL = 'opus-4.5';
 
 export interface FixAttempt {
   id: string;
@@ -268,7 +268,7 @@ ${codebaseContext ? `CODEBASE CONTEXT:\n${codebaseContext}\n` : ''}
 Generate a Claude Code prompt to fix this issue.`;
 
   try {
-    const response = await chatCompletionWithUsage(systemPrompt, userPrompt, MODEL);
+    const response = await messageCompletionWithUsage(systemPrompt, userPrompt, MODEL);
     trackApiCall(response, 'auto-fix/generate-prompt');
     return response.content.trim();
   } catch (error) {

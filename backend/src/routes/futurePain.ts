@@ -10,7 +10,6 @@
 import { Router, Request, Response } from 'express';
 import path from 'path';
 import fs from 'fs/promises';
-import { chatCompletionWithUsage } from '../providers/openai.js';
 import { messageCompletionWithUsage } from '../providers/anthropic.js';
 import { trackApiCall } from '../services/costTracker.js';
 import { getRoleModel, getModelConfig } from '../config/models.js';
@@ -411,7 +410,7 @@ router.post('/run', async (req: Request, res: Response) => {
 
     // Run critiques with Promise.allSettled
     const critiquePromises = [
-      chatCompletionWithUsage(RISK_ANALYST_SYSTEM, fullContext, riskAnalystModel),
+      messageCompletionWithUsage(RISK_ANALYST_SYSTEM, fullContext, riskAnalystModel),
       messageCompletionWithUsage(PRAGMATIST_SYSTEM, fullContext, pragmatistModel),
     ];
 
@@ -504,7 +503,7 @@ Synthesize these critiques into the required output format. Output ≤${MAX_OUTP
     // Run synthesis
     let synthesisContent: string;
     try {
-      const synthesisResult = await chatCompletionWithUsage(
+      const synthesisResult = await messageCompletionWithUsage(
         FUTURE_PAIN_SYNTHESIZER_SYSTEM,
         synthesisInput,
         synthesizerModel

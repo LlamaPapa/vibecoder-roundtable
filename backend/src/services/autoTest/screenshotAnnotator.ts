@@ -11,10 +11,10 @@
 import * as fs from 'fs/promises';
 import * as path from 'path';
 import { v4 as uuidv4 } from 'uuid';
-import { visionCompletionWithUsage, visionMultiImageWithUsage } from '../../providers/openai.js';
+import { visionCompletionWithUsage, visionMultiImageWithUsage } from '../../providers/anthropic.js';
 import { trackApiCall } from '../costTracker.js';
 
-const VISION_MODEL = 'gpt-4o';
+const VISION_MODEL = 'opus-4.5';
 
 export interface ScreenshotAnnotation {
   id: string;

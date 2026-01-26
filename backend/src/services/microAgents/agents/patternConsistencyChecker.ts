@@ -13,7 +13,7 @@
  */
 
 import { MicroAgent, MicroAgentIssue, ValidationContext } from '../types.js';
-import { chatCompletionWithUsage } from '../../../providers/openai.js';
+import { messageCompletionWithUsage } from '../../../providers/anthropic.js';
 import { trackApiCall } from '../../costTracker.js';
 
 const CHECKER_PROMPT = `You are a codebase consistency checker. Your job is to ensure new code follows established patterns.
@@ -242,10 +242,10 @@ async function runAIPatternCheck(
 ): Promise<MicroAgentIssue[]> {
   const analysisPrompt = buildPatternPrompt(plan, codebase, brief);
 
-  const response = await chatCompletionWithUsage(
+  const response = await messageCompletionWithUsage(
     CHECKER_PROMPT + '\n\nRespond with JSON only.',
     analysisPrompt,
-    'gpt-5-mini'
+    'opus-4.5'
   );
 
   trackApiCall(response, 'micro-agent/pattern-consistency-checker');

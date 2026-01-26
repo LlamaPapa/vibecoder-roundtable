@@ -11,7 +11,7 @@ import * as fs from 'fs/promises';
 import * as path from 'path';
 import { exec } from 'child_process';
 import { promisify } from 'util';
-import { chatCompletionWithUsage } from '../../providers/openai.js';
+import { messageCompletionWithUsage } from '../../providers/anthropic.js';
 import { trackApiCall } from '../costTracker.js';
 import {
   ProjectAnalysis,
@@ -28,7 +28,7 @@ import {
 } from './types.js';
 
 const execAsync = promisify(exec);
-const MODEL = 'gpt-4o-mini';
+const MODEL = 'opus-4.5';
 
 // Event emitter
 export const bootstrapEvents = new EventEmitter();
@@ -716,7 +716,7 @@ ${Object.entries(analysis.sourceFiles.byExtension).map(([ext, count]) => `${ext}
 Generate a module breakdown for this project.`;
 
   try {
-    const response = await chatCompletionWithUsage(systemPrompt, userPrompt, MODEL);
+    const response = await messageCompletionWithUsage(systemPrompt, userPrompt, MODEL);
     trackApiCall(response, 'bootstrap/generate-modules');
 
     const jsonMatch = response.content.match(/\{[\s\S]*\}/);

@@ -1,5 +1,4 @@
 import { Router, Request, Response } from 'express';
-import { chatCompletionWithUsage } from '../providers/openai.js';
 import { messageCompletionWithUsage } from '../providers/anthropic.js';
 import { trackApiCall } from '../services/costTracker.js';
 import { getRoleModel, getModelDisplayName } from '../config/models.js';
@@ -310,7 +309,7 @@ Generate 3 brief options (A/B/C) as JSON.`;
 
   try {
     const fastCheckModel = getRoleModel('fastCheck');
-    const apiResult = await chatCompletionWithUsage(BRIEF_BUILDER_SYSTEM, userPrompt, fastCheckModel);
+    const apiResult = await messageCompletionWithUsage(BRIEF_BUILDER_SYSTEM, userPrompt, fastCheckModel);
     trackApiCall(apiResult, '/roundtable/generate-briefs');
     const response = apiResult.content;
 
@@ -377,7 +376,7 @@ Generate clarifying questions as JSON. Focus on scope, constraints, and prioriti
 
   try {
     const fastCheckModel = getRoleModel('fastCheck');
-    const apiResult = await chatCompletionWithUsage(ALIGN_SYSTEM, userPrompt, fastCheckModel);
+    const apiResult = await messageCompletionWithUsage(ALIGN_SYSTEM, userPrompt, fastCheckModel);
     trackApiCall(apiResult, '/roundtable/align');
     const response = apiResult.content;
 
@@ -465,7 +464,7 @@ Respond with JSON only.`;
   try {
     // Use configured fast check model
     const fastCheckModel = getRoleModel('fastCheck');
-    const apiResult = await chatCompletionWithUsage(FAST_CHECK_SYSTEM, userPrompt, fastCheckModel);
+    const apiResult = await messageCompletionWithUsage(FAST_CHECK_SYSTEM, userPrompt, fastCheckModel);
     trackApiCall(apiResult, '/roundtable/fast-check');
     const response = apiResult.content;
 
@@ -657,9 +656,9 @@ ${docsContent}`;
 
     // Run all three reviews in parallel with enhanced prompts
     const [architectResult, implementerResult, skepticResult] = await Promise.all([
-      chatCompletionWithUsage(enhancedArchitect, userPrompt, architectModel),
+      messageCompletionWithUsage(enhancedArchitect, userPrompt, architectModel),
       messageCompletionWithUsage(enhancedImplementer, userPrompt, implementerModel),
-      chatCompletionWithUsage(enhancedSkeptic, userPrompt, skepticModel),
+      messageCompletionWithUsage(enhancedSkeptic, userPrompt, skepticModel),
     ]);
 
     // Track costs
@@ -858,7 +857,7 @@ Synthesize these into a final plan with both LAYMAN WINDOW and TECHNICAL WINDOW.
 
   try {
     const synthesizerModel = getRoleModel('synthesizer');
-    const apiResult = await chatCompletionWithUsage(SYNTHESIZE_SYSTEM, userPrompt, synthesizerModel);
+    const apiResult = await messageCompletionWithUsage(SYNTHESIZE_SYSTEM, userPrompt, synthesizerModel);
     trackApiCall(apiResult, '/roundtable/synthesize');
     const planContent = apiResult.content;
 
@@ -1020,7 +1019,7 @@ Generate the refined plan with the same format structure. Include the REFINEMENT
 
   try {
     const synthesizerModel = getRoleModel('synthesizer');
-    const apiResult = await chatCompletionWithUsage(REFINE_SYSTEM, userPrompt, synthesizerModel);
+    const apiResult = await messageCompletionWithUsage(REFINE_SYSTEM, userPrompt, synthesizerModel);
     trackApiCall(apiResult, '/roundtable/refine');
     const planContent = apiResult.content;
 
@@ -1121,7 +1120,7 @@ Provide a focused response to this specific question.`;
       trackApiCall(apiResult, `/roundtable/follow-up:${review.role}`);
       response = apiResult.content;
     } else {
-      const apiResult = await chatCompletionWithUsage(FOLLOWUP_SYSTEM, userPrompt, roleModel);
+      const apiResult = await messageCompletionWithUsage(FOLLOWUP_SYSTEM, userPrompt, roleModel);
       trackApiCall(apiResult, `/roundtable/follow-up:${review.role}`);
       response = apiResult.content;
     }

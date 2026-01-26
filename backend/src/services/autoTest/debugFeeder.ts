@@ -8,12 +8,12 @@
 import * as fs from 'fs/promises';
 import * as path from 'path';
 import { v4 as uuidv4 } from 'uuid';
-import { chatCompletionWithUsage } from '../../providers/openai.js';
+import { messageCompletionWithUsage } from '../../providers/anthropic.js';
 import { trackApiCall } from '../costTracker.js';
 import { TestResult, TestScenario, DebugHypothesis, ProofReport } from './types.js';
 import { RunSummary, FlowRunResult } from './uiDebuggerRunner.js';
 
-const MODEL = 'gpt-5-mini';
+const MODEL = 'opus-4.5';
 
 /**
  * Generate debug hypotheses for a failed test
@@ -80,7 +80,7 @@ ${codebaseContext ? `CODEBASE CONTEXT:\n${codebaseContext}` : ''}
 Generate hypotheses about why this step failed.`;
 
   try {
-    const response = await chatCompletionWithUsage(systemPrompt, userPrompt, MODEL);
+    const response = await messageCompletionWithUsage(systemPrompt, userPrompt, MODEL);
     trackApiCall(response, 'auto-test/generate-hypotheses');
 
     const content = response.content;
@@ -305,7 +305,7 @@ ${codebaseContext ? `CODEBASE CONTEXT:\n${codebaseContext}` : ''}
 Generate hypotheses about why these checks failed.`;
 
   try {
-    const response = await chatCompletionWithUsage(systemPrompt, userPrompt, MODEL);
+    const response = await messageCompletionWithUsage(systemPrompt, userPrompt, MODEL);
     trackApiCall(response, 'auto-test/generate-hypotheses-bundle');
 
     const content = response.content;

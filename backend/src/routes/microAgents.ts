@@ -16,7 +16,7 @@ import {
   FixResult,
 } from '../services/microAgents/index.js';
 import { analyzeCodebase } from '../services/codebaseAnalyzer.js';
-import { chatCompletionWithUsage } from '../providers/openai.js';
+import { messageCompletionWithUsage } from '../providers/anthropic.js';
 import { trackApiCall } from '../services/costTracker.js';
 
 const router = Router();
@@ -174,10 +174,10 @@ router.post('/fix', async (req: Request, res: Response) => {
     // Build fix prompt
     const fixPrompt = buildFixPrompt(planText, issues, brief);
 
-    const response = await chatCompletionWithUsage(
+    const response = await messageCompletionWithUsage(
       FIX_SYSTEM_PROMPT,
       fixPrompt,
-      'gpt-5-mini'
+      'opus-4.5'
     );
 
     // Track the API call
@@ -267,10 +267,10 @@ router.post('/validate-and-fix', async (req: Request, res: Response) => {
 
     // Generate fix
     const fixPrompt = buildFixPrompt(planText, errorsToFix, brief);
-    const response = await chatCompletionWithUsage(
+    const response = await messageCompletionWithUsage(
       FIX_SYSTEM_PROMPT,
       fixPrompt,
-      'gpt-5-mini'
+      'opus-4.5'
     );
 
     trackApiCall(response, 'micro-agent/validate-and-fix');

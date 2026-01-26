@@ -11,7 +11,7 @@ import * as fs from 'fs/promises';
 import * as path from 'path';
 import { exec } from 'child_process';
 import { promisify } from 'util';
-import { chatCompletionWithUsage } from '../../providers/openai.js';
+import { messageCompletionWithUsage } from '../../providers/anthropic.js';
 import { trackApiCall } from '../costTracker.js';
 import {
   SignOffCheck,
@@ -24,7 +24,7 @@ import {
 } from './types.js';
 
 const execAsync = promisify(exec);
-const MODEL = 'gpt-5-mini';
+const MODEL = 'opus-4.5';
 
 // Default configuration
 const DEFAULT_CONFIG: SignOffConfig = {
@@ -496,7 +496,7 @@ ${failedChecks.map(c => `- ${c.name} (${c.category}): ${c.details || 'Failed'}`)
 Generate summary and recommendations.`;
 
   try {
-    const response = await chatCompletionWithUsage(systemPrompt, userPrompt, MODEL);
+    const response = await messageCompletionWithUsage(systemPrompt, userPrompt, MODEL);
     trackApiCall(response, 'sign-off/generate-summary');
 
     const jsonMatch = response.content.match(/\{[\s\S]*\}/);

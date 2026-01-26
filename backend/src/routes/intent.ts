@@ -1,5 +1,5 @@
 import { Router, Request, Response } from 'express';
-import { chatCompletionWithUsage } from '../providers/openai.js';
+import { messageCompletionWithUsage } from '../providers/anthropic.js';
 import { trackApiCall } from '../services/costTracker.js';
 import { enforceTokenHardCap } from '../middleware/enforceTokenHardCap.js';
 import {
@@ -116,10 +116,10 @@ router.post('/paraphrase', enforceTokenHardCap, async (req: Request, res: Respon
     }
 
     // Use fast model for paraphrase (cost-efficient)
-    const model = 'gpt-5-mini';
+    const model = 'opus-4.5';
 
     // Make single model call
-    let result = await chatCompletionWithUsage(
+    let result = await messageCompletionWithUsage(
       PARAPHRASE_SYSTEM_PROMPT,
       `User's intent:\n\n${trimmedText}`,
       model
@@ -155,7 +155,7 @@ router.post('/paraphrase', enforceTokenHardCap, async (req: Request, res: Respon
       // Retry once with stricter instruction
       console.log('Paraphrase parse failed, retrying with stricter prompt...');
 
-      result = await chatCompletionWithUsage(
+      result = await messageCompletionWithUsage(
         PARAPHRASE_SYSTEM_PROMPT + '\n\nCRITICAL: Return ONLY valid JSON. No markdown code blocks. No explanations.',
         `User's intent:\n\n${trimmedText}`,
         model
