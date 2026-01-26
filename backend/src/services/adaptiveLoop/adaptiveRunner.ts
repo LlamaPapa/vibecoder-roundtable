@@ -22,6 +22,7 @@ import { generateModulePrompt, getCodebaseSnapshot, generateFixPrompt } from './
 import { generateProof, saveProofReport } from './proofGenerator.js';
 import { runPreflightCheck } from './preflightChecker.js';
 import { executePrompt } from '../batchRunner/claudeExecutor.js';
+import { testModule as runUITest, isPlaywrightAvailable } from '../autoTest/index.js';
 
 // Global state
 let state: AdaptiveLoopState = {
@@ -242,6 +243,39 @@ async function runModule(project: Project, module: Module): Promise<boolean> {
       loopEvents.emit('testsFailed', module, proof);
       pauseExecution();
       return false;
+    }
+
+    // 4.5 UI Testing (if Playwright available)
+    const playwrightAvailable = await isPlaywrightAvailable();
+    if (playwrightAvailable) {
+      state.currentPhase = 'ui-testing';
+      loopEvents.emit('phaseChanged', 'ui-testing');
+
+      try {
+        const uiTestReport = await runUITest(
+          module.id,
+          module.name,
+          module.description,
+          execution.filesCreated || [],
+          project.projectRoot,
+          'http://localhost:5173', // Default frontend URL
+          codebaseSnapshot.structure
+        );
+
+        loopEvents.emit('uiTestCompleted', module, uiTestReport);
+
+        if (!uiTestReport.testResult.success) {
+          // UI tests failed - pause with hypotheses
+          module.status = 'failed';
+          loopEvents.emit('uiTestFailed', module, uiTestReport);
+          pauseExecution();
+          return false;
+        }
+      } catch (uiTestError) {
+        // Log but don't fail the module if UI testing fails
+        console.warn('UI testing failed:', uiTestError);
+        loopEvents.emit('uiTestError', module, uiTestError);
+      }
     }
 
     // 5. Final validation

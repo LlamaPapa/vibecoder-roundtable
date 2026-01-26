@@ -23,6 +23,7 @@ import microAgentsRoutes from './routes/microAgents.js';
 import debugRoutes from './routes/debug.js';
 import batchRunnerRoutes from './routes/batchRunner.js';
 import adaptiveLoopRoutes from './routes/adaptiveLoop.js';
+import autoTestRoutes from './routes/autoTest.js';
 import { debugTraceMiddleware } from './middleware/debugTrace.js';
 
 const app = express();
@@ -62,6 +63,7 @@ app.use('/api/micro-agents', microAgentsRoutes);
 app.use('/api/debug', debugRoutes);
 app.use('/api/batch-runner', batchRunnerRoutes);
 app.use('/api/adaptive-loop', adaptiveLoopRoutes);
+app.use('/api/auto-test', autoTestRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {

@@ -120,7 +120,7 @@ export interface AdaptiveLoopState {
   project: Project | null;
   isRunning: boolean;
   isPaused: boolean;
-  currentPhase: 'idle' | 'planning' | 'executing' | 'testing' | 'validating' | 'generating-next';
+  currentPhase: 'idle' | 'planning' | 'executing' | 'testing' | 'ui-testing' | 'validating' | 'generating-next';
 }
 
 export interface AdaptiveLoopEvents {
