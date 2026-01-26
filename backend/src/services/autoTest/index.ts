@@ -58,3 +58,45 @@ export {
   clearHistory,
   autoTestEvents,
 } from './autoTestRunner.js';
+
+// Auto-Fix Loop
+export {
+  runAutoFixLoop,
+  generateAutoFixReport,
+  autoFixEvents,
+} from './autoFixLoop.js';
+export type { FixAttempt, AutoFixResult, AutoFixConfig } from './autoFixLoop.js';
+
+// Screenshot Annotator (AI Vision)
+export {
+  analyzeScreenshot,
+  compareScreenshots,
+  analyzeFailure,
+  analyzeTestRun,
+  formatAnnotationMarkdown,
+} from './screenshotAnnotator.js';
+export type {
+  ScreenshotAnnotation,
+  VisibleElement,
+  PotentialIssue,
+  UIState,
+  ScreenshotComparison,
+} from './screenshotAnnotator.js';
+
+// Browser Capture (Console/Network)
+export {
+  createCapture,
+  setupPageCapture,
+  capturePerformanceMetrics,
+  getErrors,
+  formatCaptureMarkdown,
+  createDiagnosticSummary,
+} from './browserCapture.js';
+export type {
+  ConsoleMessage,
+  NetworkRequest,
+  NetworkResponse,
+  FailedRequest,
+  PerformanceMetrics,
+  BrowserCapture,
+} from './browserCapture.js';

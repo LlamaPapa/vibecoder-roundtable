@@ -68,3 +68,92 @@ export async function chatCompletion(
   const result = await chatCompletionWithUsage(systemPrompt, userPrompt, model);
   return result.content;
 }
+
+// Vision model for analyzing images
+export async function visionCompletionWithUsage(
+  systemPrompt: string,
+  userPrompt: string,
+  imageBase64: string,
+  imageMediaType: 'image/png' | 'image/jpeg' | 'image/gif' | 'image/webp' = 'image/png',
+  model: string = 'gpt-4o'
+): Promise<ApiCallResult> {
+  const openai = getOpenAIClient();
+
+  const response = await openai.chat.completions.create({
+    model,
+    messages: [
+      { role: 'system', content: systemPrompt },
+      {
+        role: 'user',
+        content: [
+          { type: 'text', text: userPrompt },
+          {
+            type: 'image_url',
+            image_url: {
+              url: `data:${imageMediaType};base64,${imageBase64}`,
+              detail: 'high',
+            },
+          },
+        ],
+      },
+    ],
+    max_tokens: 4000,
+  });
+
+  const content = response.choices[0]?.message?.content || '';
+
+  return {
+    content,
+    usage: {
+      inputTokens: response.usage?.prompt_tokens || 0,
+      outputTokens: response.usage?.completion_tokens || 0,
+    },
+    model,
+    provider: 'openai',
+  };
+}
+
+// Analyze multiple images at once
+export async function visionMultiImageWithUsage(
+  systemPrompt: string,
+  userPrompt: string,
+  images: Array<{ base64: string; mediaType?: 'image/png' | 'image/jpeg' | 'image/gif' | 'image/webp' }>,
+  model: string = 'gpt-4o'
+): Promise<ApiCallResult> {
+  const openai = getOpenAIClient();
+
+  const imageContent = images.map(img => ({
+    type: 'image_url' as const,
+    image_url: {
+      url: `data:${img.mediaType || 'image/png'};base64,${img.base64}`,
+      detail: 'high' as const,
+    },
+  }));
+
+  const response = await openai.chat.completions.create({
+    model,
+    messages: [
+      { role: 'system', content: systemPrompt },
+      {
+        role: 'user',
+        content: [
+          { type: 'text', text: userPrompt },
+          ...imageContent,
+        ],
+      },
+    ],
+    max_tokens: 4000,
+  });
+
+  const content = response.choices[0]?.message?.content || '';
+
+  return {
+    content,
+    usage: {
+      inputTokens: response.usage?.prompt_tokens || 0,
+      outputTokens: response.usage?.completion_tokens || 0,
+    },
+    model,
+    provider: 'openai',
+  };
+}

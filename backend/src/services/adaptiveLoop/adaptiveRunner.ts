@@ -30,6 +30,8 @@ import {
   ensureUiDebuggerConfig,
   runFlow,
   analyzeUiDebuggerResult,
+  runAutoFixLoop,
+  analyzeFailure,
 } from '../autoTest/index.js';
 
 // Global state
@@ -300,13 +302,36 @@ async function runModule(project: Project, module: Module): Promise<boolean> {
           });
 
           if (!analysis.passed) {
-            module.status = 'failed';
-            loopEvents.emit('uiTestFailed', module, {
-              method: 'ui-debugger',
-              analysis,
-            });
-            pauseExecution();
-            return false;
+            // Try auto-fix loop before giving up
+            loopEvents.emit('autoFixStarting', module, analysis);
+
+            const autoFixResult = await runAutoFixLoop(
+              generatedFlow.name,
+              flowResult,
+              {
+                maxAttempts: 3,
+                retryDelay: 2000,
+                projectRoot: project.projectRoot,
+                codebaseContext: codebaseSnapshot.structure,
+              }
+            );
+
+            loopEvents.emit('autoFixCompleted', module, autoFixResult);
+
+            if (!autoFixResult.finalSuccess) {
+              // Auto-fix failed - pause for manual intervention
+              module.status = 'failed';
+              loopEvents.emit('uiTestFailed', module, {
+                method: 'ui-debugger',
+                analysis,
+                autoFixResult,
+              });
+              pauseExecution();
+              return false;
+            }
+
+            // Auto-fix succeeded!
+            loopEvents.emit('autoFixSucceeded', module, autoFixResult);
           }
         }
       } catch (uiDebuggerError) {
