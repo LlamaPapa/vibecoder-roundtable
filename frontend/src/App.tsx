@@ -16,6 +16,7 @@ import {
   FeedbackPanel,
   ExecutionDashboard,
   DebuggerPanel,
+  MicroAgentValidationPanel,
 } from './components';
 import { DriftMonitorPanel } from './components/DriftMonitorPanel';
 import { BriefBuilder, briefOptionToText } from './components/BriefBuilder';
@@ -814,6 +815,16 @@ function App() {
                 onValidate={handleValidatePlan}
                 loading={validatingPlan}
                 hasPlan={!!planText}
+              />
+            )}
+
+            {/* Micro-Agent Validation - detailed pre-execution checks */}
+            {planText && context && snapshot && (
+              <MicroAgentValidationPanel
+                planText={planText}
+                brief={snapshot.briefText}
+                projectRoot={context.projectRoot}
+                complexityBudget="mvp"
               />
             )}
 

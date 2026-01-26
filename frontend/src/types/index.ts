@@ -409,6 +409,8 @@ export interface MonitorStatus {
     info: number;
     byType: Record<DriftType, number>;
   };
+}
+
 // UI Debugger types
 
 export interface DebugUIEvent {
@@ -483,4 +485,66 @@ export interface DebugBundle {
     console: DebugConsoleEvent[];
   };
   backend: DebugBackendBundle | null;
+}
+
+// =============================================================================
+// MICRO-AGENT VALIDATION TYPES
+// =============================================================================
+
+export type MicroAgentIssueSeverity = 'error' | 'warning' | 'suggestion';
+
+export type MicroAgentIssueCategory =
+  | 'file-reference'
+  | 'naming-convention'
+  | 'existence-conflict'
+  | 'dependency-order'
+  | 'scope-creep'
+  | 'pattern-mismatch'
+  | 'security'
+  | 'missing-step';
+
+export interface MicroAgentIssue {
+  agent: string;
+  severity: MicroAgentIssueSeverity;
+  category: MicroAgentIssueCategory;
+  message: string;
+  file?: string;
+  phase?: number;
+  location?: string;
+  fix?: string;
+  context?: Record<string, unknown>;
+}
+
+export interface MicroAgentResult {
+  agent: string;
+  type: 'static' | 'ai';
+  passed: boolean;
+  issueCount: number;
+  durationMs: number;
+  error?: string;
+}
+
+export interface MicroAgentValidationSummary {
+  totalIssues: number;
+  errors: number;
+  warnings: number;
+  suggestions: number;
+  passedAgents: string[];
+  failedAgents: string[];
+}
+
+export interface MicroAgentValidationResult {
+  passed: boolean;
+  issues: MicroAgentIssue[];
+  summary: MicroAgentValidationSummary;
+  agentResults: MicroAgentResult[];
+  validatedAt: string;
+}
+
+export interface MicroAgentValidationResponse {
+  success: boolean;
+  result: MicroAgentValidationResult;
+  formatted: string;
+  byCategory: Record<string, MicroAgentIssue[]>;
+  byFile: Record<string, MicroAgentIssue[]>;
 }

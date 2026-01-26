@@ -14,3 +14,4 @@ export { CheckpointPanel } from './CheckpointPanel';
 export { FeedbackPanel } from './FeedbackPanel';
 export { ExecutionDashboard } from './ExecutionDashboard';
 export { DebuggerPanel } from './DebuggerPanel';
+export { MicroAgentValidationPanel } from './MicroAgentValidationPanel';

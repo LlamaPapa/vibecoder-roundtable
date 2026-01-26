@@ -26,6 +26,7 @@ import type {
   PlanValidationResult,
   ComplexityBudget,
   DebugBackendBundle,
+  MicroAgentValidationResponse,
 } from '../types';
 import {
   debugFetch,
@@ -620,6 +621,46 @@ export function useApi() {
     }
   }, []);
 
+  // MICRO-AGENT VALIDATION: Validate plan with specialized micro-agents
+  const validatePlanWithMicroAgents = useCallback(async (
+    planText: string,
+    brief: string,
+    projectRoot: string,
+    options?: {
+      complexityBudget?: ComplexityBudget;
+      quickOnly?: boolean;
+    }
+  ): Promise<MicroAgentValidationResponse | null> => {
+    setLoading(true);
+    setError(null);
+    try {
+      const endpoint = options?.quickOnly
+        ? `${API_BASE}/micro-agents/validate-quick`
+        : `${API_BASE}/micro-agents/validate`;
+
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          planText,
+          brief,
+          projectRoot,
+          complexityBudget: options?.complexityBudget || 'mvp',
+        }),
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || 'Failed to validate plan with micro-agents');
+      }
+      return await res.json();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Unknown error');
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
   // CONTEXT GENERATOR: Generate .claude-context.md file
   const generateContextFile = useCallback(async (
     projectRoot: string,
@@ -700,6 +741,9 @@ export function useApi() {
       return null;
     } finally {
       setLoading(false);
+    }
+  }, []);
+
   // DEBUG: Fetch backend debug bundle for a trace ID
   const fetchDebugBundle = useCallback(async (
     traceId: string
@@ -749,6 +793,7 @@ export function useApi() {
     // Codebase Analysis & Validation
     analyzeCodebase,
     validatePlan,
+    validatePlanWithMicroAgents,
     // Context File Generator
     generateContextFile,
     checkContextFile,
