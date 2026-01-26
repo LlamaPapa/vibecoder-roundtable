@@ -18,6 +18,7 @@ import {
   DebuggerPanel,
   MicroAgentValidationPanel,
 } from './components';
+import { BatchRunnerPanel } from './components/BatchRunnerPanel';
 import { DriftMonitorPanel } from './components/DriftMonitorPanel';
 import { BriefBuilder, briefOptionToText } from './components/BriefBuilder';
 import { FastCheckGate } from './components/FastCheckGate';
@@ -897,6 +898,14 @@ function App() {
                 planText={planText}
                 onFetchBackendBundle={api.fetchDebugBundle}
               />
+            )}
+
+            {/* Batch Runner - for automated prompt execution */}
+            {context && (
+              <details className="batch-runner-details">
+                <summary>Batch Runner (Automated Execution)</summary>
+                <BatchRunnerPanel projectRoot={context.projectRoot} />
+              </details>
             )}
           </section>
         )}

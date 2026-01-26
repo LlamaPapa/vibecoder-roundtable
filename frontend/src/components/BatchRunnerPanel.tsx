@@ -12,7 +12,7 @@ import type {
   BatchRunnerStatus,
 } from '../types';
 
-const API_BASE = 'http://localhost:3010/api/batch-runner';
+const API_BASE = 'http://localhost:3001/api/batch-runner';
 
 interface BatchRunnerPanelProps {
   projectRoot: string;
