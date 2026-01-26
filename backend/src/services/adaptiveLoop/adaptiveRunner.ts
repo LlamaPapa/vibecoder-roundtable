@@ -33,6 +33,20 @@ import {
   runAutoFixLoop,
   analyzeFailure,
 } from '../autoTest/index.js';
+import {
+  generateJourneys,
+  createSuite,
+  runSuite,
+  formatResultMarkdown,
+} from '../integrationTest/index.js';
+import {
+  runSignOff,
+  formatReportMarkdown,
+  getDeploymentReadiness,
+} from '../signOff/index.js';
+import {
+  queueTask as queueDebugTask,
+} from '../debugAgent/index.js';
 
 // Global state
 let state: AdaptiveLoopState = {
@@ -161,12 +175,20 @@ async function runLoop(projectId: string): Promise<void> {
     // Get next module
     const module = getNextModule(project);
     if (!module) {
-      // All modules completed
-      project.status = 'completed';
+      // All modules completed - run integration tests and sign-off
+      const finalSuccess = await runFinalValidation(project);
+
+      if (finalSuccess) {
+        project.status = 'completed';
+        loopEvents.emit('projectCompleted', project);
+      } else {
+        project.status = 'failed';
+        loopEvents.emit('projectFailed', project, null);
+      }
+
       state.isRunning = false;
       state.project = null;
       state.currentPhase = 'idle';
-      loopEvents.emit('projectCompleted', project);
       break;
     }
 
@@ -535,5 +557,109 @@ export async function retryModuleWithFix(projectId: string, moduleId: string): P
   // Resume if paused
   if (state.isPaused) {
     await resumeExecution();
+  }
+}
+
+/**
+ * Run final validation: integration tests + sign-off
+ */
+async function runFinalValidation(project: Project): Promise<boolean> {
+  loopEvents.emit('finalValidationStarted', project);
+
+  // Collect all file changes from modules
+  const filesCreated: string[] = [];
+  const filesModified: string[] = [];
+  for (const module of project.modules) {
+    if (module.execution) {
+      filesCreated.push(...(module.execution.filesCreated || []));
+      filesModified.push(...(module.execution.filesModified || []));
+    }
+  }
+
+  // Track test results
+  let unitTestsPassed = true;
+  let integrationTestsPassed = true;
+  let uiTestsPassed = true;
+
+  // 1. Run Integration Tests
+  state.currentPhase = 'validating';
+  loopEvents.emit('phaseChanged', 'integration-testing');
+
+  try {
+    // Generate user journeys based on modules
+    const journeys = await generateJourneys(
+      project.id,
+      project.idea,
+      project.modules.map(m => ({ name: m.name, description: m.description })),
+      ['/', '/about'] // Default pages - could be derived from modules
+    );
+
+    // Create and run the test suite
+    const suite = await createSuite(project.id, journeys);
+    const result = await runSuite(suite.id, project.projectRoot);
+
+    integrationTestsPassed = result.status === 'passed';
+    uiTestsPassed = integrationTestsPassed;
+
+    loopEvents.emit('integrationTestsCompleted', project, result);
+
+    // If integration tests failed, queue for debug agent
+    if (!integrationTestsPassed) {
+      for (const jr of result.journeyResults.filter(r => r.status === 'failed')) {
+        queueDebugTask(project.id, 'integration-test', {
+          type: 'test',
+          message: `Integration test failed: ${jr.journeyName}`,
+          testName: jr.journeyName,
+          screenshots: jr.screenshots,
+          rawOutput: jr.error,
+        });
+      }
+    }
+  } catch (error) {
+    console.warn('Integration tests failed to run:', error);
+    integrationTestsPassed = false;
+    loopEvents.emit('integrationTestError', project, error);
+  }
+
+  // 2. Run Sign-Off
+  loopEvents.emit('phaseChanged', 'sign-off');
+
+  try {
+    const signOffReport = await runSignOff(
+      project.id,
+      project.name,
+      project.projectRoot,
+      {
+        unitTestsPassed,
+        integrationTestsPassed,
+        uiTestsPassed,
+      },
+      {
+        moduleCount: project.modules.length,
+        filesCreated,
+        filesModified,
+      }
+    );
+
+    loopEvents.emit('signOffCompleted', project, signOffReport);
+
+    const readiness = getDeploymentReadiness(signOffReport);
+    loopEvents.emit('deploymentReadiness', project, readiness);
+
+    if (signOffReport.status === 'approved') {
+      loopEvents.emit('projectApproved', project, signOffReport);
+      return true;
+    } else if (signOffReport.status === 'needs-review') {
+      loopEvents.emit('projectNeedsReview', project, signOffReport);
+      // Could auto-approve or pause for human review
+      return true; // Continue for now
+    } else {
+      loopEvents.emit('projectRejected', project, signOffReport);
+      return false;
+    }
+  } catch (error) {
+    console.error('Sign-off failed:', error);
+    loopEvents.emit('signOffError', project, error);
+    return false;
   }
 }

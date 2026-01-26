@@ -24,6 +24,9 @@ import debugRoutes from './routes/debug.js';
 import batchRunnerRoutes from './routes/batchRunner.js';
 import adaptiveLoopRoutes from './routes/adaptiveLoop.js';
 import autoTestRoutes from './routes/autoTest.js';
+import debugAgentRoutes from './routes/debugAgent.js';
+import integrationTestRoutes from './routes/integrationTest.js';
+import signOffRoutes from './routes/signOff.js';
 import { debugTraceMiddleware } from './middleware/debugTrace.js';
 
 const app = express();
@@ -64,6 +67,9 @@ app.use('/api/debug', debugRoutes);
 app.use('/api/batch-runner', batchRunnerRoutes);
 app.use('/api/adaptive-loop', adaptiveLoopRoutes);
 app.use('/api/auto-test', autoTestRoutes);
+app.use('/api/debug-agent', debugAgentRoutes);
+app.use('/api/integration-test', integrationTestRoutes);
+app.use('/api/sign-off', signOffRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {
