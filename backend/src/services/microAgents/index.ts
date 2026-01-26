@@ -27,10 +27,13 @@ import { registerAgent } from './runner.js';
 import { fileReferenceChecker } from './agents/fileReferenceChecker.js';
 import { namingConventionChecker } from './agents/namingConventionChecker.js';
 import { existenceConflictChecker } from './agents/existenceConflictChecker.js';
+import { importPathChecker } from './agents/importPathChecker.js';
 
 // AI agents (use cheap model for validation)
 import { dependencyOrderChecker } from './agents/dependencyOrderChecker.js';
 import { scopeChecker } from './agents/scopeChecker.js';
+import { securityChecker } from './agents/securityChecker.js';
+import { patternConsistencyChecker } from './agents/patternConsistencyChecker.js';
 
 /**
  * Initialize and register all micro-agents
@@ -43,10 +46,13 @@ export function initializeMicroAgents(): void {
   registerAgent(fileReferenceChecker);
   registerAgent(namingConventionChecker);
   registerAgent(existenceConflictChecker);
+  registerAgent(importPathChecker);
 
-  // Register AI agents
+  // Register AI agents (use cheap model for validation)
   registerAgent(dependencyOrderChecker);
   registerAgent(scopeChecker);
+  registerAgent(securityChecker);
+  registerAgent(patternConsistencyChecker);
 
   console.log('Micro-agents initialized');
 }
