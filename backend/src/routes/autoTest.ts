@@ -18,6 +18,7 @@ import {
   autoTestEvents,
   generateTestScenario,
 } from '../services/autoTest/index.js';
+import { generateTestSpec, generateSpecFromPlan, saveSpec } from '../services/autoTest/testSpecGenerator.js';
 
 const router = Router();
 
@@ -182,6 +183,90 @@ router.post('/generate-scenario', async (req: Request, res: Response) => {
     });
 
     res.json({ scenario });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unknown error';
+    res.status(500).json({ error: message });
+  }
+});
+
+/**
+ * Generate a UITestSpec for ui-debugger
+ *
+ * Called after code generation to create a test spec file.
+ */
+router.post('/generate-spec', async (req: Request, res: Response) => {
+  try {
+    const {
+      brief,
+      mustHave,
+      mustNot,
+      doneLooksLike,
+      filesCreated,
+      filesModified,
+      baseUrl,
+      outputPath,
+    } = req.body;
+
+    if (!baseUrl) {
+      return res.status(400).json({ error: 'baseUrl is required' });
+    }
+
+    const spec = await generateTestSpec({
+      brief: brief || 'Feature implementation',
+      mustHave: mustHave || [],
+      mustNot: mustNot || [],
+      doneLooksLike: doneLooksLike || 'Feature works correctly',
+      filesCreated: filesCreated || [],
+      filesModified: filesModified || [],
+      baseUrl,
+    });
+
+    // Save to file if outputPath provided
+    if (outputPath) {
+      saveSpec(spec, outputPath);
+    }
+
+    res.json({ spec, saved: !!outputPath });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unknown error';
+    res.status(500).json({ error: message });
+  }
+});
+
+/**
+ * Generate spec from current intent session
+ */
+router.post('/generate-spec-from-intent', async (req: Request, res: Response) => {
+  try {
+    const { projectRoot, baseUrl, outputPath } = req.body;
+
+    if (!projectRoot || !baseUrl) {
+      return res.status(400).json({ error: 'projectRoot and baseUrl are required' });
+    }
+
+    // Get the current intent/plan from session
+    const { getIntentSession } = await import('../services/intentSession.js');
+    const sessionId = req.headers['x-session-id'] as string;
+    const session = getIntentSession(sessionId);
+
+    if (!session || !session.intentText) {
+      return res.status(404).json({ error: 'No intent found for session' });
+    }
+
+    const spec = await generateSpecFromPlan({
+      brief: session.intentText,
+      intentText: session.intentText,
+      mustHave: session.intentSchema?.mustHave,
+      mustNot: session.intentSchema?.mustNot,
+      doneLooksLike: session.intentSchema?.doneLooksLike,
+    }, baseUrl);
+
+    // Save to file if outputPath provided
+    if (outputPath) {
+      saveSpec(spec, outputPath);
+    }
+
+    res.json({ spec, saved: !!outputPath });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Unknown error';
     res.status(500).json({ error: message });
