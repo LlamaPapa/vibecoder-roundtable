@@ -86,40 +86,46 @@ export interface RoleConfig {
 }
 
 export const ROLE_MODELS: Record<string, RoleConfig> = {
+  // === HEAVY REASONING (worth the cost) ===
+  // GPT-5.2 for architecture & critical analysis
   architect: {
-    default: process.env.ANTHROPIC_MODEL_ARCHITECT || 'claude-opus-4-5-20251101',
-    fallback: 'claude-sonnet-4-20250514',
-  },
-  implementer: {
-    default: process.env.ANTHROPIC_MODEL_IMPLEMENTER || 'claude-opus-4-5-20251101',
-    escalation: 'claude-opus-4-5-20251101',
+    default: 'gpt-5.2',
+    fallback: 'gpt-5-mini',
   },
   skeptic: {
-    default: process.env.ANTHROPIC_MODEL_SKEPTIC || 'claude-opus-4-5-20251101',
-    fallback: 'claude-sonnet-4-20250514',
+    default: 'gpt-5.2',
+    fallback: 'gpt-5-mini',
   },
+  // Claude Opus 4.5 for synthesis (needs to weigh all arguments)
   synthesizer: {
-    default: process.env.ANTHROPIC_MODEL_SYNTHESIZER || 'claude-opus-4-5-20251101',
-    escalation: 'claude-opus-4-5-20251101',
-  },
-  fastCheck: {
-    default: 'claude-opus-4-5-20251101',
-  },
-  moderator: {
-    default: 'claude-opus-4-5-20251101',
-  },
-  // Future Pain Scan roles
-  riskAnalyst: {
     default: 'claude-opus-4-5-20251101',
     escalation: 'claude-opus-4-5-20251101',
+  },
+
+  // === SONNET IS GOOD ENOUGH ===
+  implementer: {
+    default: 'claude-sonnet-4-20250514',
+    escalation: 'claude-opus-4-5-20251101',  // escalate if complex
   },
   pragmatist: {
-    default: 'claude-opus-4-5-20251101',
+    default: 'claude-sonnet-4-20250514',
     escalation: 'claude-opus-4-5-20251101',
   },
+  riskAnalyst: {
+    default: 'gpt-5-mini',
+    escalation: 'gpt-5.2',
+  },
   futurePainSynthesizer: {
-    default: 'claude-opus-4-5-20251101',
+    default: 'claude-sonnet-4-20250514',
     escalation: 'claude-opus-4-5-20251101',
+  },
+  moderator: {
+    default: 'claude-sonnet-4-20250514',
+  },
+
+  // === FAST/CHEAP ===
+  fastCheck: {
+    default: 'gpt-5-mini',
   },
 };
 
