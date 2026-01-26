@@ -484,3 +484,43 @@ function createDefaultAnalysis(task: DebugTask): DebugAnalysis {
     analyzedAt: new Date().toISOString(),
   };
 }
+
+/**
+ * Public API to analyze a failure directly (for pipeline runner)
+ */
+export async function analyzeFailureDirect(
+  projectId: string,
+  failure: {
+    type: 'build' | 'test' | 'runtime' | 'visual';
+    error: string;
+    logs: string;
+    exitCode?: number;
+  }
+): Promise<DebugAnalysis> {
+  // Map failure type to source
+  const sourceMap: Record<string, FailureSource> = {
+    build: 'type-check',
+    test: 'unit-test',
+    runtime: 'integration-test',
+    visual: 'ui-test',
+  };
+
+  // Create a minimal task for analysis
+  const task: DebugTask = {
+    id: uuidv4(),
+    projectId,
+    source: sourceMap[failure.type] || 'manual',
+    priority: 'high',
+    status: 'analyzing',
+    failure: {
+      type: failure.type,
+      message: failure.error,
+      rawOutput: failure.logs,
+    },
+    fixAttempts: [],
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  };
+
+  return analyzeFailure(task);
+}

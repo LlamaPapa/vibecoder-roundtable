@@ -17,4 +17,5 @@ export {
   getQueue,
   clearHistory,
   debugAgentEvents,
+  analyzeFailureDirect,
 } from './debugAgent.js';

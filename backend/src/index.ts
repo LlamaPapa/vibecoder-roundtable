@@ -34,6 +34,7 @@ import continuousWatcherRoutes from './routes/continuousWatcher.js';
 import multiOrchestratorRoutes from './routes/multiOrchestrator.js';
 import recoveryRoutes from './routes/recovery.js';
 import notificationsRoutes from './routes/notifications.js';
+import pipelineRunnerRoutes from './routes/pipelineRunner.js';
 import { debugTraceMiddleware } from './middleware/debugTrace.js';
 
 const app = express();
@@ -84,6 +85,7 @@ app.use('/api/continuous-watcher', continuousWatcherRoutes);
 app.use('/api/multi-orchestrator', multiOrchestratorRoutes);
 app.use('/api/recovery', recoveryRoutes);
 app.use('/api/notifications', notificationsRoutes);
+app.use('/api/pipeline', pipelineRunnerRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {
