@@ -5,7 +5,7 @@
  * Called after code generation to create a structured test file.
  */
 
-import { callLLM } from '../../providers/llmRouter.js';
+import { messageCompletionWithUsage } from '../../providers/anthropic.js';
 import { getProjectInsights, formatInsightsForTestSpec, AgentInsights } from './agentLogReader.js';
 
 // UITestSpec format (must match ui-debugger/src/testSpec.ts)
@@ -175,11 +175,12 @@ For selectors:
 Return ONLY valid JSON, no explanation.`;
 
   try {
-    const response = await callLLM({
-      model: 'gpt-5-mini', // Fast and cheap for structured output
-      messages: [{ role: 'user', content: prompt }],
-      maxTokens: 4000,
-    });
+    // Use Sonnet for fast structured output
+    const response = await messageCompletionWithUsage(
+      'You are a QA engineer. Generate test specs in valid JSON only.',
+      prompt,
+      'sonnet-4'
+    );
 
     const text = response.content;
     const jsonMatch = text.match(/\{[\s\S]*\}/);

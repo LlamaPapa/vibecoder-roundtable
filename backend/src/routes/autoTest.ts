@@ -262,19 +262,21 @@ router.post('/generate-spec-from-intent', async (req: Request, res: Response) =>
 
     // Get the current intent/plan from session
     const { getIntentSession } = await import('../services/intentSession.js');
-    const sessionId = req.headers['x-session-id'] as string;
-    const session = getIntentSession(sessionId);
+    const sessionId = (req.headers['x-session-id'] as string) || 'default-session';
+    const session = getIntentSession(sessionId, projectRoot);
 
     if (!session || !session.intentText) {
       return res.status(404).json({ error: 'No intent found for session' });
     }
 
+    // Map IntentSchema fields to spec format
+    // IntentSchema has: goal, targetUser, keyOutputs, constraints
     const spec = await generateSpecFromPlan({
       brief: session.intentText,
       intentText: session.intentText,
-      mustHave: session.intentSchema?.mustHave,
-      mustNot: session.intentSchema?.mustNot,
-      doneLooksLike: session.intentSchema?.doneLooksLike,
+      mustHave: session.intentSchema?.keyOutputs,  // keyOutputs → things that must exist
+      mustNot: session.intentSchema?.constraints,  // constraints → things that must not happen
+      doneLooksLike: session.intentSchema?.goal,   // goal → success criteria
     }, baseUrl);
 
     // Save to file if outputPath provided

@@ -645,7 +645,16 @@ async function generateDebugHypotheses(
 
   try {
     // Use the existing hypothesis generator
-    const hypotheses = await generateHypotheses({
+    // First arg: TestScenario, Second arg: TestResult
+    const scenario = {
+      id: spec.name,
+      name: spec.name,
+      description: spec.description || '',
+      steps: [],
+      generatedAt: new Date().toISOString(),
+      baseUrl: spec.baseUrl,
+    };
+    const testResult = {
       success: false,
       scenarioId: spec.name,
       scenarioName: spec.name,
@@ -654,14 +663,8 @@ async function generateDebugHypotheses(
       screenshotPaths: [],
       startedAt: new Date().toISOString(),
       completedAt: new Date().toISOString(),
-    }, {
-      id: spec.name,
-      name: spec.name,
-      description: spec.description || '',
-      steps: [],
-      generatedAt: new Date().toISOString(),
-      baseUrl: spec.baseUrl,
-    });
+    };
+    const hypotheses = await generateHypotheses(scenario, testResult);
 
     return hypotheses.map(h => ({
       probability: h.probability,

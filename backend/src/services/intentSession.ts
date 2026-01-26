@@ -181,6 +181,38 @@ export function getSessionIdFromRequest(req: { headers: Record<string, string | 
   return 'default-session';
 }
 
+// Get intent session data for a given sessionId and projectRoot
+// Returns combined intent text and schema for test spec generation
+export function getIntentSession(
+  sessionId: string,
+  projectRoot?: string
+): { intentText: string; intentSchema: IntentSchema } | null {
+  const session = sessions.get(sessionId);
+  if (!session) return null;
+
+  // Try to get from last paraphrase
+  if (projectRoot && session.lastParaphraseByProjectRoot?.[projectRoot]) {
+    const { paraphraseOneLine, intentSchema } = session.lastParaphraseByProjectRoot[projectRoot];
+    return {
+      intentText: paraphraseOneLine,
+      intentSchema,
+    };
+  }
+
+  // Try to get from confirmation
+  if (projectRoot && session.intentConfirmationByProjectRoot?.[projectRoot]) {
+    const confirmation = session.intentConfirmationByProjectRoot[projectRoot];
+    if (confirmation.confirmedIntentText) {
+      return {
+        intentText: confirmation.confirmedIntentText,
+        intentSchema: {},
+      };
+    }
+  }
+
+  return null;
+}
+
 // Debug: Get all sessions (for testing)
 export function getAllSessions(): Map<string, IntentConfirmationSession> {
   return sessions;
