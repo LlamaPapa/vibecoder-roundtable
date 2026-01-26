@@ -19,6 +19,7 @@ import {
   MicroAgentValidationPanel,
 } from './components';
 import { BatchRunnerPanel } from './components/BatchRunnerPanel';
+import { AdaptiveLoopPanel } from './components/AdaptiveLoopPanel';
 import { DriftMonitorPanel } from './components/DriftMonitorPanel';
 import { BriefBuilder, briefOptionToText } from './components/BriefBuilder';
 import { FastCheckGate } from './components/FastCheckGate';
@@ -905,6 +906,14 @@ function App() {
               <details className="batch-runner-details">
                 <summary>Batch Runner (Automated Execution)</summary>
                 <BatchRunnerPanel projectRoot={context.projectRoot} />
+              </details>
+            )}
+
+            {/* Adaptive Loop - idea to modules to execution */}
+            {context && (
+              <details className="adaptive-loop-details">
+                <summary>Adaptive Loop (Idea to Code)</summary>
+                <AdaptiveLoopPanel projectRoot={context.projectRoot} />
               </details>
             )}
           </section>
