@@ -22,7 +22,15 @@ import { generateModulePrompt, getCodebaseSnapshot, generateFixPrompt } from './
 import { generateProof, saveProofReport } from './proofGenerator.js';
 import { runPreflightCheck } from './preflightChecker.js';
 import { executePrompt } from '../batchRunner/claudeExecutor.js';
-import { testModule as runUITest, isPlaywrightAvailable } from '../autoTest/index.js';
+import {
+  testModule as runUITest,
+  isPlaywrightAvailable,
+  isUiDebuggerAvailable,
+  generateFlow,
+  ensureUiDebuggerConfig,
+  runFlow,
+  analyzeUiDebuggerResult,
+} from '../autoTest/index.js';
 
 // Global state
 let state: AdaptiveLoopState = {
@@ -245,12 +253,69 @@ async function runModule(project: Project, module: Module): Promise<boolean> {
       return false;
     }
 
-    // 4.5 UI Testing (if Playwright available)
-    const playwrightAvailable = await isPlaywrightAvailable();
-    if (playwrightAvailable) {
-      state.currentPhase = 'ui-testing';
-      loopEvents.emit('phaseChanged', 'ui-testing');
+    // 4.5 UI Testing (prefer ui-debugger, fall back to built-in Playwright)
+    state.currentPhase = 'ui-testing';
+    loopEvents.emit('phaseChanged', 'ui-testing');
 
+    const uiDebuggerAvailable = await isUiDebuggerAvailable();
+    const playwrightAvailable = await isPlaywrightAvailable();
+
+    if (uiDebuggerAvailable) {
+      // Use ui-debugger for testing
+      try {
+        // Ensure config exists
+        await ensureUiDebuggerConfig(project.projectRoot, project.name, 'http://localhost:5173');
+
+        // Generate flow file for this module
+        const generatedFlow = await generateFlow(
+          {
+            moduleName: module.name,
+            moduleDescription: module.description,
+            filesCreated: execution.filesCreated || [],
+            codebaseContext: codebaseSnapshot.structure,
+            baseUrl: 'http://localhost:5173',
+          },
+          project.projectRoot
+        );
+
+        loopEvents.emit('flowGenerated', module, generatedFlow);
+
+        // Run the flow
+        const flowResult = await runFlow(project.projectRoot, generatedFlow.name, {
+          skipServers: true, // Assume servers are already running
+        });
+
+        // Analyze results and generate hypotheses
+        const analysis = await analyzeUiDebuggerResult(flowResult, codebaseSnapshot.structure);
+
+        if (analysis) {
+          loopEvents.emit('uiTestCompleted', module, {
+            method: 'ui-debugger',
+            flowName: analysis.flowName,
+            passed: analysis.passed,
+            hypotheses: analysis.hypotheses,
+            screenshots: analysis.screenshots,
+            tracePath: analysis.tracePath,
+            analysisMarkdown: analysis.analysisMarkdown,
+          });
+
+          if (!analysis.passed) {
+            module.status = 'failed';
+            loopEvents.emit('uiTestFailed', module, {
+              method: 'ui-debugger',
+              analysis,
+            });
+            pauseExecution();
+            return false;
+          }
+        }
+      } catch (uiDebuggerError) {
+        console.warn('ui-debugger testing failed, trying fallback:', uiDebuggerError);
+        loopEvents.emit('uiDebuggerError', module, uiDebuggerError);
+        // Don't return false - try fallback or continue
+      }
+    } else if (playwrightAvailable) {
+      // Fallback to built-in Playwright runner
       try {
         const uiTestReport = await runUITest(
           module.id,
@@ -258,24 +323,31 @@ async function runModule(project: Project, module: Module): Promise<boolean> {
           module.description,
           execution.filesCreated || [],
           project.projectRoot,
-          'http://localhost:5173', // Default frontend URL
+          'http://localhost:5173',
           codebaseSnapshot.structure
         );
 
-        loopEvents.emit('uiTestCompleted', module, uiTestReport);
+        loopEvents.emit('uiTestCompleted', module, {
+          method: 'built-in',
+          report: uiTestReport,
+        });
 
         if (!uiTestReport.testResult.success) {
-          // UI tests failed - pause with hypotheses
           module.status = 'failed';
-          loopEvents.emit('uiTestFailed', module, uiTestReport);
+          loopEvents.emit('uiTestFailed', module, {
+            method: 'built-in',
+            report: uiTestReport,
+          });
           pauseExecution();
           return false;
         }
       } catch (uiTestError) {
-        // Log but don't fail the module if UI testing fails
-        console.warn('UI testing failed:', uiTestError);
+        console.warn('Built-in UI testing failed:', uiTestError);
         loopEvents.emit('uiTestError', module, uiTestError);
       }
+    } else {
+      // No UI testing available
+      loopEvents.emit('uiTestSkipped', module, 'No UI testing tools available');
     }
 
     // 5. Final validation
