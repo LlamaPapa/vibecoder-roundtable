@@ -17,6 +17,22 @@ import {
   clearHistory,
   autoTestEvents,
   generateTestScenario,
+  verify,
+  isVerifyRunning,
+  getCurrentModule,
+  verifyLoopEvents,
+  findLatestRoundtable,
+  extractInsights,
+  getProjectInsights,
+  getGateState,
+  getProjectGates,
+  canProceed,
+  initGate,
+  verifyAndGate,
+  overrideGate,
+  resetGate,
+  getGateSummary,
+  gateEvents,
 } from '../services/autoTest/index.js';
 import { generateTestSpec, generateSpecFromPlan, saveSpec } from '../services/autoTest/testSpecGenerator.js';
 
@@ -274,6 +290,152 @@ router.post('/generate-spec-from-intent', async (req: Request, res: Response) =>
 });
 
 /**
+ * VERIFY LOOP - The One Webhook
+ *
+ * Call this after code implementation to:
+ * 1. Generate test spec from plan
+ * 2. Run tests
+ * 3. Report results
+ * 4. Block if failed
+ */
+router.post('/verify', async (req: Request, res: Response) => {
+  try {
+    const {
+      moduleName,
+      moduleDescription,
+      filesCreated,
+      filesModified,
+      plan,
+      projectRoot,
+      baseUrl,
+      options,
+    } = req.body;
+
+    if (!moduleName || !projectRoot || !baseUrl) {
+      return res.status(400).json({
+        error: 'moduleName, projectRoot, and baseUrl are required',
+      });
+    }
+
+    // Check if already running
+    if (isVerifyRunning()) {
+      return res.status(409).json({
+        error: `Verification already running for ${getCurrentModule()}`,
+        blocked: true,
+      });
+    }
+
+    const result = await verify({
+      moduleName,
+      moduleDescription,
+      filesCreated,
+      filesModified,
+      plan,
+      projectRoot,
+      baseUrl,
+      options,
+    });
+
+    // Return appropriate status code
+    const status = result.success ? 200 : result.blocked ? 422 : 200;
+    res.status(status).json(result);
+
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unknown error';
+    res.status(500).json({ error: message, blocked: false });
+  }
+});
+
+/**
+ * Check verify loop status
+ */
+router.get('/verify/status', (req: Request, res: Response) => {
+  res.json({
+    running: isVerifyRunning(),
+    currentModule: getCurrentModule(),
+  });
+});
+
+/**
+ * Get agent insights from roundtable reviews
+ *
+ * Gap 2: Read what architect/skeptic said for test planning
+ */
+router.get('/agent-insights', async (req: Request, res: Response) => {
+  try {
+    const { projectRoot, snapshotId } = req.query;
+
+    if (!projectRoot || typeof projectRoot !== 'string') {
+      return res.status(400).json({ error: 'projectRoot query param required' });
+    }
+
+    // Get insights
+    const insights = await getProjectInsights(projectRoot);
+
+    if (!insights) {
+      return res.status(404).json({
+        error: 'No roundtable artifacts found',
+        hint: 'Run roundtable review first',
+      });
+    }
+
+    // Also return the roundtable artifact info
+    const artifact = await findLatestRoundtable(projectRoot);
+
+    res.json({
+      insights,
+      artifact: artifact ? {
+        path: artifact.path,
+        snapshotId: artifact.snapshotId,
+        timestamp: artifact.timestamp,
+        roles: {
+          architect: artifact.architect.model,
+          implementer: artifact.implementer.model,
+          skeptic: artifact.skeptic.model,
+        },
+      } : null,
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unknown error';
+    res.status(500).json({ error: message });
+  }
+});
+
+/**
+ * SSE for verify loop events
+ */
+router.get('/verify/events', (req: Request, res: Response) => {
+  res.setHeader('Content-Type', 'text/event-stream');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.setHeader('Connection', 'keep-alive');
+
+  const handlers: Record<string, (...args: unknown[]) => void> = {
+    started: (data) => {
+      res.write(`data: ${JSON.stringify({ type: 'started', data })}\n\n`);
+    },
+    phase: (phase) => {
+      res.write(`data: ${JSON.stringify({ type: 'phase', data: phase })}\n\n`);
+    },
+    'spec-generated': (data) => {
+      res.write(`data: ${JSON.stringify({ type: 'spec-generated', data })}\n\n`);
+    },
+    completed: (result) => {
+      res.write(`data: ${JSON.stringify({ type: 'completed', data: result })}\n\n`);
+    },
+  };
+
+  for (const [event, handler] of Object.entries(handlers)) {
+    verifyLoopEvents.on(event, handler);
+  }
+
+  req.on('close', () => {
+    for (const [event, handler] of Object.entries(handlers)) {
+      verifyLoopEvents.off(event, handler);
+    }
+  });
+});
+
+/**
  * Get all reports
  */
 router.get('/reports', async (req: Request, res: Response) => {
@@ -313,6 +475,227 @@ router.post('/clear-history', (req: Request, res: Response) => {
   } catch (error) {
     res.status(500).json({ error: 'Failed to clear history' });
   }
+});
+
+// =============================================================================
+// GATE ENDPOINTS - Gap 3: Block until tests pass
+// =============================================================================
+
+/**
+ * Get gate status for a module
+ */
+router.get('/gate/:moduleId', (req: Request, res: Response) => {
+  try {
+    const { moduleId } = req.params;
+    const { projectRoot } = req.query;
+
+    if (!projectRoot || typeof projectRoot !== 'string') {
+      return res.status(400).json({ error: 'projectRoot query param required' });
+    }
+
+    const state = getGateState(projectRoot, moduleId);
+    if (!state) {
+      return res.status(404).json({ error: 'Gate not found' });
+    }
+
+    res.json({
+      gate: state,
+      canProceed: canProceed(projectRoot, moduleId),
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unknown error';
+    res.status(500).json({ error: message });
+  }
+});
+
+/**
+ * Get all gates for a project
+ */
+router.get('/gates', (req: Request, res: Response) => {
+  try {
+    const { projectRoot } = req.query;
+
+    if (!projectRoot || typeof projectRoot !== 'string') {
+      return res.status(400).json({ error: 'projectRoot query param required' });
+    }
+
+    const gates = getProjectGates(projectRoot);
+    const summary = getGateSummary(projectRoot);
+
+    res.json({ gates, summary });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unknown error';
+    res.status(500).json({ error: message });
+  }
+});
+
+/**
+ * Initialize a gate for a module
+ */
+router.post('/gate/init', (req: Request, res: Response) => {
+  try {
+    const { projectRoot, moduleId, moduleName } = req.body;
+
+    if (!projectRoot || !moduleId || !moduleName) {
+      return res.status(400).json({
+        error: 'projectRoot, moduleId, and moduleName are required',
+      });
+    }
+
+    const state = initGate(projectRoot, moduleId, moduleName);
+    res.json({ gate: state });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unknown error';
+    res.status(500).json({ error: message });
+  }
+});
+
+/**
+ * Verify and gate a module
+ *
+ * This is the main endpoint for gating - runs verification and updates gate status.
+ */
+router.post('/gate/verify', async (req: Request, res: Response) => {
+  try {
+    const {
+      projectRoot,
+      moduleId,
+      moduleName,
+      moduleDescription,
+      filesCreated,
+      filesModified,
+      plan,
+      baseUrl,
+      config,
+    } = req.body;
+
+    if (!projectRoot || !moduleId || !moduleName || !baseUrl) {
+      return res.status(400).json({
+        error: 'projectRoot, moduleId, moduleName, and baseUrl are required',
+      });
+    }
+
+    const state = await verifyAndGate(
+      projectRoot,
+      moduleId,
+      moduleName,
+      {
+        moduleDescription,
+        filesCreated,
+        filesModified,
+        plan,
+        baseUrl,
+      },
+      config
+    );
+
+    const canProceedNow = canProceed(projectRoot, moduleId);
+
+    // Return appropriate status code
+    const status = canProceedNow ? 200 : 403;
+    res.status(status).json({
+      gate: state,
+      canProceed: canProceedNow,
+      message: canProceedNow
+        ? 'Gate passed - can proceed to next module'
+        : `Gate blocked - ${state.status}`,
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unknown error';
+    res.status(500).json({ error: message });
+  }
+});
+
+/**
+ * Override a gate (admin escape hatch)
+ */
+router.post('/gate/override', (req: Request, res: Response) => {
+  try {
+    const { projectRoot, moduleId, reason, approvedBy } = req.body;
+
+    if (!projectRoot || !moduleId || !reason) {
+      return res.status(400).json({
+        error: 'projectRoot, moduleId, and reason are required',
+      });
+    }
+
+    const state = overrideGate(projectRoot, moduleId, reason, approvedBy || 'manual');
+    res.json({
+      gate: state,
+      canProceed: true,
+      message: 'Gate overridden - can proceed',
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unknown error';
+    res.status(500).json({ error: message });
+  }
+});
+
+/**
+ * Reset a gate (for retry)
+ */
+router.post('/gate/reset', (req: Request, res: Response) => {
+  try {
+    const { projectRoot, moduleId } = req.body;
+
+    if (!projectRoot || !moduleId) {
+      return res.status(400).json({
+        error: 'projectRoot and moduleId are required',
+      });
+    }
+
+    const state = resetGate(projectRoot, moduleId);
+    res.json({ gate: state });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unknown error';
+    res.status(500).json({ error: message });
+  }
+});
+
+/**
+ * SSE for gate events
+ */
+router.get('/gate/events', (req: Request, res: Response) => {
+  res.setHeader('Content-Type', 'text/event-stream');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.setHeader('Connection', 'keep-alive');
+
+  const handlers: Record<string, (...args: unknown[]) => void> = {
+    gateInitialized: (state) => {
+      res.write(`data: ${JSON.stringify({ type: 'initialized', data: state })}\n\n`);
+    },
+    gateVerifying: (state) => {
+      res.write(`data: ${JSON.stringify({ type: 'verifying', data: state })}\n\n`);
+    },
+    gatePassed: (state) => {
+      res.write(`data: ${JSON.stringify({ type: 'passed', data: state })}\n\n`);
+    },
+    gateFailed: (state) => {
+      res.write(`data: ${JSON.stringify({ type: 'failed', data: state })}\n\n`);
+    },
+    gateBlocked: (state) => {
+      res.write(`data: ${JSON.stringify({ type: 'blocked', data: state })}\n\n`);
+    },
+    gateOverridden: (state) => {
+      res.write(`data: ${JSON.stringify({ type: 'overridden', data: state })}\n\n`);
+    },
+    gateReset: (state) => {
+      res.write(`data: ${JSON.stringify({ type: 'reset', data: state })}\n\n`);
+    },
+    gateError: (state, error) => {
+      res.write(`data: ${JSON.stringify({ type: 'error', data: { state, error } })}\n\n`);
+    },
+  };
+
+  for (const [event, handler] of Object.entries(handlers)) {
+    gateEvents.on(event, handler);
+  }
+
+  req.on('close', () => {
+    for (const [event, handler] of Object.entries(handlers)) {
+      gateEvents.off(event, handler);
+    }
+  });
 });
 
 /**

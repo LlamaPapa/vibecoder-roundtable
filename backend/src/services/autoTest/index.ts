@@ -67,6 +67,41 @@ export {
 } from './autoFixLoop.js';
 export type { FixAttempt, AutoFixResult, AutoFixConfig } from './autoFixLoop.js';
 
+// Verify Loop (auto-wire)
+export {
+  verify,
+  isVerifyRunning,
+  getCurrentModule,
+  verifyLoopEvents,
+} from './verifyLoop.js';
+export type { VerifyInput, VerifyResult, ScenarioResult } from './verifyLoop.js';
+
+// Agent Log Reader
+export {
+  findLatestRoundtable,
+  findRoundtableBySnapshot,
+  extractInsights,
+  formatInsightsForTestSpec,
+  getProjectInsights,
+} from './agentLogReader.js';
+export type { AgentConcern, AgentReview, RoundtableArtifact, AgentInsights } from './agentLogReader.js';
+
+// Verify Gate
+export {
+  getGateState,
+  getProjectGates,
+  canProceed,
+  initGate,
+  verifyAndGate,
+  overrideGate,
+  resetGate,
+  clearProjectGates,
+  getGateSummary,
+  requireGatePassed,
+  gateEvents,
+} from './verifyGate.js';
+export type { GateStatus, GateState, GateConfig } from './verifyGate.js';
+
 // Screenshot Annotator (AI Vision)
 export {
   analyzeScreenshot,

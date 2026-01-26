@@ -6,6 +6,7 @@
  */
 
 import { callLLM } from '../../providers/llmRouter.js';
+import { getProjectInsights, formatInsightsForTestSpec, AgentInsights } from './agentLogReader.js';
 
 // UITestSpec format (must match ui-debugger/src/testSpec.ts)
 export interface UITestSpec {
@@ -70,22 +71,51 @@ export interface GenerateSpecInput {
 
   // Optional context
   codeSnippets?: Record<string, string>;
+
+  // Optional: project root for reading agent insights
+  projectRoot?: string;
+
+  // Optional: pre-loaded agent insights
+  agentInsights?: AgentInsights;
 }
 
 /**
  * Generate a UITestSpec from the implementation plan
  */
 export async function generateTestSpec(input: GenerateSpecInput): Promise<UITestSpec> {
+  // Get agent insights if available
+  let insights: AgentInsights | null = input.agentInsights || null;
+  if (!insights && input.projectRoot) {
+    try {
+      insights = await getProjectInsights(input.projectRoot);
+    } catch {
+      // Continue without insights
+    }
+  }
+
+  // Format agent insights for the prompt
+  const agentInsightsSection = insights
+    ? `\nAGENT CONCERNS (from architect/skeptic review - MUST be tested):\n${formatInsightsForTestSpec(insights)}\n`
+    : '';
+
+  // Merge agent insights into mustHave/mustNot
+  const mustHave = [...input.mustHave];
+  const mustNot = [...input.mustNot];
+  if (insights) {
+    mustHave.push(...insights.mustHave.filter(m => !mustHave.includes(m)));
+    mustNot.push(...insights.mustNot.filter(m => !mustNot.includes(m)));
+  }
+
   const prompt = `You are a QA engineer. Generate a UI test spec for the feature that was just built.
 
 FEATURE BRIEF:
 ${input.brief}
 
 MUST HAVE (requirements that must be tested):
-${input.mustHave.map((m, i) => `${i + 1}. ${m}`).join('\n') || '(none specified)'}
+${mustHave.map((m, i) => `${i + 1}. ${m}`).join('\n') || '(none specified)'}
 
 MUST NOT (things that should NOT happen):
-${input.mustNot.map((m, i) => `${i + 1}. ${m}`).join('\n') || '(none specified)'}
+${mustNot.map((m, i) => `${i + 1}. ${m}`).join('\n') || '(none specified)'}
 
 DONE LOOKS LIKE:
 ${input.doneLooksLike}
@@ -95,7 +125,7 @@ ${input.filesCreated.join('\n') || '(none)'}
 
 FILES MODIFIED:
 ${input.filesModified.join('\n') || '(none)'}
-
+${agentInsightsSection}
 BASE URL: ${input.baseUrl}
 
 Generate a JSON test spec with this exact format:
