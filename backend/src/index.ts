@@ -27,6 +27,13 @@ import autoTestRoutes from './routes/autoTest.js';
 import debugAgentRoutes from './routes/debugAgent.js';
 import integrationTestRoutes from './routes/integrationTest.js';
 import signOffRoutes from './routes/signOff.js';
+import claudeExecutorRoutes from './routes/claudeExecutor.js';
+import devServerRoutes from './routes/devServer.js';
+import projectBootstrapRoutes from './routes/projectBootstrap.js';
+import continuousWatcherRoutes from './routes/continuousWatcher.js';
+import multiOrchestratorRoutes from './routes/multiOrchestrator.js';
+import recoveryRoutes from './routes/recovery.js';
+import notificationsRoutes from './routes/notifications.js';
 import { debugTraceMiddleware } from './middleware/debugTrace.js';
 
 const app = express();
@@ -70,6 +77,13 @@ app.use('/api/auto-test', autoTestRoutes);
 app.use('/api/debug-agent', debugAgentRoutes);
 app.use('/api/integration-test', integrationTestRoutes);
 app.use('/api/sign-off', signOffRoutes);
+app.use('/api/claude-executor', claudeExecutorRoutes);
+app.use('/api/dev-server', devServerRoutes);
+app.use('/api/project-bootstrap', projectBootstrapRoutes);
+app.use('/api/continuous-watcher', continuousWatcherRoutes);
+app.use('/api/multi-orchestrator', multiOrchestratorRoutes);
+app.use('/api/recovery', recoveryRoutes);
+app.use('/api/notifications', notificationsRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {
